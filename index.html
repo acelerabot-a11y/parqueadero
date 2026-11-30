@@ -952,7 +952,7 @@
 
     .aliado-nota {
       display: none;
-      margin-top: 10px;
+      margin: -6px 0 18px;
       padding: 10px 12px;
       border-radius: 10px;
       background: rgba(255,152,0,0.12);
@@ -1065,27 +1065,43 @@
         </div>
       </div>
 
-      <div class="form-group" id="grupo-ingreso" style="display:none;">
-        <label>Tipo de Ingreso (Bus)</label>
+      <div class="form-group" id="grupo-ingreso">
+        <label>Tipo de Ingreso</label>
         <div class="vehicle-types">
           <div class="vehicle-type ingreso-type selected" onclick="selectIngreso(this, 'Normal')" data-ingreso="Normal">
             <div class="icon">&#x1f4b5;</div>
-            <div class="label">Normal (pago)</div>
+            <div class="label" id="label-normal">Tarifa plena</div>
           </div>
-          <div class="vehicle-type ingreso-type" onclick="selectIngreso(this, 'Aliado')" data-ingreso="Aliado">
-            <div class="icon">&#x1f91d;</div>
-            <div class="label">Aliado / Cortesía</div>
+          <div class="vehicle-type ingreso-type" onclick="selectIngreso(this, 'Cortesia')" data-ingreso="Cortesia">
+            <div class="icon">&#x1f381;</div>
+            <div class="label">Cortesía</div>
+          </div>
+          <div class="vehicle-type ingreso-type" onclick="selectIngreso(this, 'Stand')" data-ingreso="Stand">
+            <div class="icon">&#x1f3ab;</div>
+            <div class="label">Stand</div>
           </div>
         </div>
-        <div class="aliado-nota" id="aliado-nota">
-          Ingresa <b>sin cobro</b>. Se asigna una <b>ficha consecutiva</b> que debe devolver a la salida.
+      </div>
+      <div class="aliado-nota" id="aliado-nota"></div>
+
+      <div class="form-group" id="grupo-ruta" style="display:none;">
+        <label>Nombre de la Empresa Aliada</label>
+        <div class="input-wrapper">
+          <input type="text" id="ruta" placeholder="Ej: Transportes La Navidad" maxlength="60">
         </div>
       </div>
 
-      <div class="form-group" id="grupo-ruta" style="display:none;">
-        <label>Ruta / Empresa Aliada</label>
+      <div class="form-group" id="grupo-cedula" style="display:none;">
+        <label>Cédula del Autorizado</label>
         <div class="input-wrapper">
-          <input type="text" id="ruta" placeholder="Ej: Ruta Navideña Centro" maxlength="60">
+          <input type="text" id="cedula" inputmode="numeric" placeholder="Ej: 1012345678" maxlength="15">
+        </div>
+      </div>
+
+      <div class="form-group" id="grupo-escarapela" style="display:none;">
+        <label>N° de Escarapela / Stand</label>
+        <div class="input-wrapper">
+          <input type="text" id="escarapela" placeholder="Ej: Escarapela 045 - Stand 12" maxlength="40">
         </div>
       </div>
 
@@ -1098,7 +1114,7 @@
       </div>
 
       <div class="form-group">
-        <label>Nombre</label>
+        <label id="label-nombre">Nombre</label>
         <div class="input-wrapper">
           <input type="text" id="nombre" placeholder="Nombre del propietario" oninput="validarCampo(this, this.value.trim().length >= 2)">
           <span class="input-icon" id="nombre-icon"></span>
@@ -1106,7 +1122,7 @@
       </div>
 
       <div class="form-group">
-        <label>Celular</label>
+        <label id="label-celular">Celular</label>
         <div class="input-wrapper">
           <input type="tel" id="celular" placeholder="Ej: 300 123 4567" maxlength="15" oninput="validarCampo(this, celularValido(this.value))">
           <span class="input-icon" id="celular-icon"></span>
@@ -1148,18 +1164,18 @@
         <div class="stat-label">Motos</div>
       </div>
       <div class="stat">
-        <div class="stat-number" id="stat-camiones">0</div>
-        <div class="stat-label">Camiones</div>
-      </div>
-    </div>
-    <div class="stats" style="grid-template-columns: repeat(3, 1fr);">
-      <div class="stat">
         <div class="stat-number" id="stat-buses">0</div>
         <div class="stat-label">Buses</div>
       </div>
+    </div>
+    <div class="stats" style="grid-template-columns: 1.4fr 1fr 1fr;">
       <div class="stat">
-        <div class="stat-number" id="stat-aliados">0</div>
-        <div class="stat-label">Aliados Hoy</div>
+        <div class="stat-number" id="stat-recaudo" style="font-size:1.25rem;">$0</div>
+        <div class="stat-label">Recaudo Hoy</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number" id="stat-sincobro">0</div>
+        <div class="stat-label">Sin Cobro Hoy</div>
       </div>
       <div class="stat">
         <div class="stat-number" id="stat-fichas-pend">0</div>
@@ -1168,7 +1184,7 @@
     </div>
 
     <div class="card" id="card-fichas" style="display:none;">
-      <h2>Fichas de Aliados por Devolver</h2>
+      <h2>Fichas de Alianza por Devolver</h2>
       <div id="fichas-list"></div>
     </div>
 
@@ -1186,7 +1202,10 @@
         <button class="filter-chip" onclick="setFilter('Moto', this)">&#x1f3cd; Moto</button>
         <button class="filter-chip" onclick="setFilter('Camion', this)">&#x1f69a; Camión</button>
         <button class="filter-chip" onclick="setFilter('Bus', this)">&#x1f68c; Bus</button>
-        <button class="filter-chip" onclick="setFilter('Aliado', this)">&#x1f91d; Aliados</button>
+        <button class="filter-chip" onclick="setFilter('ing:Normal', this)">&#x1f4b5; Tarifa plena</button>
+        <button class="filter-chip" onclick="setFilter('ing:Aliado', this)">&#x1f91d; Alianza</button>
+        <button class="filter-chip" onclick="setFilter('ing:Cortesia', this)">&#x1f381; Cortesía</button>
+        <button class="filter-chip" onclick="setFilter('ing:Stand', this)">&#x1f3ab; Stand</button>
       </div>
 
       <div id="history-list">
@@ -1416,10 +1435,8 @@
         }
       }
       actualizarOpcionAliado();
-      // Si la ultima vez entro como aliado (bus), sugerir aliado y su ruta
+      // Si es un bus de alianza, sugerir la empresa
       if (encontrado.ingreso === 'Aliado' && vehiculoSeleccionado === 'Bus') {
-        var btnAliado = document.querySelector('.ingreso-type[data-ingreso="Aliado"]');
-        if (btnAliado) selectIngreso(btnAliado, 'Aliado');
         document.getElementById('ruta').value = encontrado.ruta || '';
       }
     } else {
@@ -1518,14 +1535,48 @@
     actualizarOpcionAliado();
   }
 
-  // La opcion Aliado/Cortesia solo aplica a buses; los demas son siempre Normal
+  // ===== Tarifas y tipos de ingreso =====
+  // Tarifa plena (unico cobro). null = tarifa por confirmar.
+  var TARIFAS = { Carro: 20000, Moto: 10000, Camion: null };
+
+  // 'Aliado' es el valor guardado para Alianza (se mantiene por los registros existentes)
+  var INGRESOS = {
+    Normal:   { nombre: 'Tarifa plena', titulo: 'Comprobante de Ingreso' },
+    Cortesia: { nombre: 'Cortesía', titulo: 'Ingreso de Cortesía', leyenda: 'CORTESÍA · SIN COBRO' },
+    Stand:    { nombre: 'Stand', titulo: 'Ingreso Stand', leyenda: 'STAND · SIN COBRO' },
+    Aliado:   { nombre: 'Alianza', titulo: 'Ficha de Ingreso Alianza', leyenda: 'ALIANZA · SIN COBRO' }
+  };
+
+  var NOTAS_INGRESO = {
+    Normal: '',
+    Cortesia: 'Ingresa <b>sin cobro</b>. Persona autorizada: registre su <b>cédula</b> o identifíquela por la <b>placa</b>.',
+    Stand: 'Ingresa <b>sin cobro</b>. Debe <b>presentar la escarapela</b> y dejarla <b>visible dentro del vehículo</b>.',
+    Aliado: 'Bus de <b>alianza</b>: ingresa <b>sin cobro</b>. Se asigna una <b>ficha consecutiva</b> que debe devolver a la salida.'
+  };
+
+  function formatPesos(n) {
+    return '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function textoTarifa(tipo) {
+    var t = TARIFAS[tipo];
+    return typeof t === 'number' ? formatPesos(t) : 'por confirmar';
+  }
+
+  function ingresoDe(r) { return (r && r.ingreso) || 'Normal'; }
+  function nombreIngreso(r) { return INGRESOS[ingresoDe(r)] ? INGRESOS[ingresoDe(r)].nombre : ingresoDe(r); }
+  function esSinCobro(r) { return ingresoDe(r) !== 'Normal'; }
+
+  // El bus solo entra por Alianza; carro, moto y camion: tarifa plena, cortesia o stand
   function actualizarOpcionAliado() {
     var esBus = vehiculoSeleccionado === 'Bus';
-    document.getElementById('grupo-ingreso').style.display = esBus ? 'block' : 'none';
-    if (!esBus && ingresoSeleccionado !== 'Normal') {
+    document.getElementById('grupo-ingreso').style.display = esBus ? 'none' : 'block';
+    document.getElementById('label-normal').textContent = 'Tarifa plena ' + textoTarifa(vehiculoSeleccionado);
+    if (esBus) {
+      aplicarIngreso('Aliado');
+    } else if (ingresoSeleccionado === 'Aliado') {
       var btnNormal = document.querySelector('.ingreso-type[data-ingreso="Normal"]');
       if (btnNormal) selectIngreso(btnNormal, 'Normal');
-      document.getElementById('ruta').value = '';
     }
   }
 
@@ -1536,10 +1587,23 @@
   function selectIngreso(el, tipo) {
     document.querySelectorAll('.ingreso-type').forEach(v => v.classList.remove('selected'));
     el.classList.add('selected');
+    aplicarIngreso(tipo);
+  }
+
+  function aplicarIngreso(tipo) {
     ingresoSeleccionado = tipo;
-    var esAliado = tipo === 'Aliado';
-    document.getElementById('grupo-ruta').style.display = esAliado ? 'block' : 'none';
-    document.getElementById('aliado-nota').classList.toggle('show', esAliado);
+    function mostrar(id, si) { document.getElementById(id).style.display = si ? 'block' : 'none'; }
+    mostrar('grupo-ruta', tipo === 'Aliado');
+    mostrar('grupo-cedula', tipo === 'Cortesia');
+    mostrar('grupo-escarapela', tipo === 'Stand');
+    var nota = document.getElementById('aliado-nota');
+    nota.innerHTML = NOTAS_INGRESO[tipo] || '';
+    nota.classList.toggle('show', !!NOTAS_INGRESO[tipo]);
+    // Nombre y celular: obligatorios solo con tarifa plena
+    var opcional = tipo === 'Normal' ? '' : ' (opcional)';
+    document.getElementById('label-nombre').textContent =
+      (tipo === 'Aliado' ? 'Nombre del Conductor' : 'Nombre') + (tipo === 'Aliado' ? opcional : '');
+    document.getElementById('label-celular').textContent = 'Celular' + opcional;
   }
 
   function esAliado(r) { return r && r.ingreso === 'Aliado'; }
@@ -1630,31 +1694,54 @@
     'La administración podrá retirar vehículos que incumplan estas condiciones.'
   ];
 
-  var TERMINOS_ALIADO = [
-    'Ingreso de cortesía como aliado: no genera cobro.',
-    'Devuelva esta ficha al retirar el vehículo.',
+  var TERMINOS_COMUNES = [
     'No nos responsabilizamos por objetos dejados en el vehículo.',
     'Reporte cualquier daño antes de retirar el vehículo.',
     'El vehículo debe ser retirado antes de la medianoche (11:59 P.M.) del mismo día.'
   ];
 
+  var TERMINOS_POR_INGRESO = {
+    Aliado: ['Ingreso por alianza: no genera cobro.', 'Devuelva esta ficha al retirar el vehículo.'].concat(TERMINOS_COMUNES),
+    Cortesia: ['Ingreso de cortesía autorizado: no genera cobro.'].concat(TERMINOS_COMUNES),
+    Stand: ['Ingreso para stand: no genera cobro.', 'Mantenga la escarapela visible dentro del vehículo.'].concat(TERMINOS_COMUNES)
+  };
+
   function terminosPara(registro) {
-    return esAliado(registro) ? TERMINOS_ALIADO : TERMINOS;
+    return TERMINOS_POR_INGRESO[ingresoDe(registro)] || TERMINOS;
+  }
+
+  // Texto del valor a pagar (solo tarifa plena). '' si no aplica.
+  function textoValor(r) {
+    if (esSinCobro(r)) return '';
+    if (typeof r.valor === 'number') return formatPesos(r.valor);
+    if (r.tarifaPendiente) return 'Por confirmar';
+    return '';
+  }
+
+  function lineaRecibo(label, valor) {
+    return '<div class="receipt-line"><span class="label">' + label + '</span><span>' + esc(valor) + '</span></div>';
   }
 
   function generarRecibo(registro) {
     const fecha = new Date(registro.fecha);
-    var aliado = esAliado(registro);
-    var bloqueAliado = aliado ?
-      '<div class="receipt-ficha">FICHA ' + fichaTexto(registro.ficha) + '</div>' +
-      '<div class="receipt-cortesia">ALIADO · CORTESÍA · SIN COBRO</div>' +
-      (registro.ruta ? '<div class="receipt-line"><span class="label">Ruta/Aliado:</span><span>' + esc(registro.ruta) + '</span></div>' : '') +
-      '<div class="receipt-divider"></div>' : '';
+    var ing = ingresoDe(registro);
+    var info = INGRESOS[ing] || INGRESOS.Normal;
+    var bloqueIngreso = '';
+    if (ing === 'Aliado') {
+      bloqueIngreso = '<div class="receipt-ficha">FICHA ' + fichaTexto(registro.ficha) + '</div>' +
+        '<div class="receipt-cortesia">' + info.leyenda + '</div>' +
+        (registro.ruta ? lineaRecibo('Empresa:', registro.ruta) : '') +
+        '<div class="receipt-divider"></div>';
+    } else if (info.leyenda) {
+      bloqueIngreso = '<div class="receipt-cortesia">' + info.leyenda + '</div>' +
+        '<div class="receipt-divider"></div>';
+    }
+    var valor = textoValor(registro);
     return '<div class="receipt-header">' +
       'PARQUEADERO<br>' +
-      '<span style="font-size:0.75rem;font-weight:normal;">' + (aliado ? 'Ficha de Ingreso Aliado' : 'Comprobante de Ingreso') + '</span>' +
+      '<span style="font-size:0.75rem;font-weight:normal;">' + info.titulo + '</span>' +
       '</div>' +
-      bloqueAliado +
+      bloqueIngreso +
       '<div class="receipt-line">' +
       '<span class="label">Fecha:</span>' +
       '<span>' + formatFecha(fecha) + '</span>' +
@@ -1664,19 +1751,14 @@
       '<span>' + formatHora(fecha) + '</span>' +
       '</div>' +
       '<div class="receipt-divider"></div>' +
-      '<div class="receipt-line">' +
-      '<span class="label">Nombre:</span>' +
-      '<span>' + esc(registro.nombre) + '</span>' +
-      '</div>' +
-      '<div class="receipt-line">' +
-      '<span class="label">Celular:</span>' +
-      '<span>' + esc(registro.celular) + '</span>' +
-      '</div>' +
-      '<div class="receipt-line">' +
-      '<span class="label">Placa:</span>' +
-      '<span>' + esc(registro.placa) + '</span>' +
-      '</div>' +
-      (aliado ? '<div class="receipt-line"><span class="label">Vehículo:</span><span>' + esc(tipoLabel(registro.tipo)) + '</span></div>' : '') +
+      (registro.nombre ? lineaRecibo(ing === 'Aliado' ? 'Conductor:' : 'Nombre:', registro.nombre) : '') +
+      (registro.cedula ? lineaRecibo('Cédula:', registro.cedula) : '') +
+      (registro.celular ? lineaRecibo('Celular:', registro.celular) : '') +
+      lineaRecibo('Placa:', registro.placa) +
+      (registro.ingreso ? lineaRecibo('Vehículo:', tipoLabel(registro.tipo)) : '') +
+      (registro.escarapela ? lineaRecibo('Escarapela:', registro.escarapela) : '') +
+      (valor ? '<div class="receipt-ficha">VALOR: ' + esc(valor) + '</div>' +
+               '<div class="receipt-cortesia">TARIFA PLENA</div>' : '') +
       '<div class="receipt-divider"></div>' +
       '<div class="terms">' +
       '<h4>TÉRMINOS Y CONDICIONES</h4>' +
@@ -1689,11 +1771,23 @@
     const nombre = document.getElementById('nombre').value.trim();
     const celular = document.getElementById('celular').value.trim();
 
+    // El bus siempre es alianza; los demas no pueden ser alianza
+    var ingreso = vehiculoSeleccionado === 'Bus' ? 'Aliado'
+      : (ingresoSeleccionado === 'Aliado' ? 'Normal' : ingresoSeleccionado);
+    var empresa = document.getElementById('ruta').value.trim();
+    var cedula = document.getElementById('cedula').value.trim();
+    var escarapela = document.getElementById('escarapela').value.trim();
+
+    if (ingreso === 'Aliado' && empresa.length < 2) { showToast('Ingrese el nombre de la empresa aliada', 'error'); return; }
     if (!placa) { showToast('Ingrese la placa del vehículo', 'error'); return; }
     if (!placaValida(placa)) { showToast('Placa inválida (ej: ABC 123 o ABC 12D)', 'error'); return; }
-    if (nombre.length < 2) { showToast('Ingrese el nombre', 'error'); return; }
-    if (!celular) { showToast('Ingrese el celular', 'error'); return; }
-    if (!celularValido(celular)) { showToast('Celular inválido (solo números, 7 a 13 dígitos)', 'error'); return; }
+    if (ingreso === 'Cortesia' && cedula && !/^[0-9]{5,12}$/.test(cedula.replace(/[\s.]/g, ''))) {
+      showToast('Cédula inválida (solo números)', 'error'); return;
+    }
+    if (ingreso === 'Stand' && !escarapela) { showToast('Ingrese el número de escarapela', 'error'); return; }
+    if (ingreso !== 'Aliado' && nombre.length < 2) { showToast('Ingrese el nombre', 'error'); return; }
+    if (ingreso === 'Normal' && !celular) { showToast('Ingrese el celular', 'error'); return; }
+    if (celular && !celularValido(celular)) { showToast('Celular inválido (solo números, 7 a 13 dígitos)', 'error'); return; }
 
     const registro = {
       id: generarId(),
@@ -1701,19 +1795,29 @@
       nombre: nombre,
       celular: celular,
       tipo: vehiculoSeleccionado,
-      ingreso: vehiculoSeleccionado === 'Bus' ? ingresoSeleccionado : 'Normal',
+      ingreso: ingreso,
       fecha: new Date().toISOString()
     };
 
-    if (registro.ingreso !== 'Aliado') {
+    if (ingreso === 'Normal') {
+      var tarifa = TARIFAS[vehiculoSeleccionado];
+      if (typeof tarifa === 'number') registro.valor = tarifa;
+      else registro.tarifaPendiente = true;
+    } else {
+      registro.valor = 0;
+    }
+    if (ingreso === 'Cortesia' && cedula) registro.cedula = cedula.replace(/[\s.]/g, '');
+    if (ingreso === 'Stand') registro.escarapela = escarapela;
+
+    if (ingreso !== 'Aliado') {
       guardarYMostrar(registro);
       return;
     }
 
-    // Aliado: asignar ficha consecutiva antes de guardar
+    // Alianza: asignar ficha consecutiva antes de guardar
     if (registrando) return;
     registrando = true;
-    registro.ruta = document.getElementById('ruta').value.trim();
+    registro.ruta = empresa;
     registro.fichaDevuelta = false;
     siguienteFicha().then(function(n) {
       registro.ficha = n;
@@ -1756,9 +1860,12 @@
     document.getElementById('success-card').style.animation = 'fadeIn 0.4s ease-out';
 
     if (esAliado(registro)) {
-      showToast('Aliado ' + placa + ' registrado - Ficha ' + fichaTexto(registro.ficha));
+      showToast('Alianza ' + placa + ' registrada - Ficha ' + fichaTexto(registro.ficha));
+    } else if (esSinCobro(registro)) {
+      showToast(nombreIngreso(registro) + ': ' + placa + ' registrado sin cobro');
     } else {
-      showToast('Vehículo ' + placa + ' registrado correctamente');
+      var v = textoValor(registro);
+      showToast('Vehículo ' + placa + ' registrado' + (v && v !== 'Por confirmar' ? ' - cobrar ' + v : ''));
     }
     actualizarContadorActivos();
   }
@@ -1771,17 +1878,24 @@
     if (!ultimoRegistro) { showToast('No hay recibo para compartir', 'error'); return; }
     var r = ultimoRegistro;
     var fecha = new Date(r.fecha);
-    var aliado = esAliado(r);
-    var msg = (aliado ? '*PARQUEADERO - Ficha de Ingreso Aliado*\n\n' +
-        '*FICHA ' + fichaTexto(r.ficha) + '* - Cortesía, sin cobro\n' +
-        (r.ruta ? 'Ruta/Aliado: ' + r.ruta + '\n' : '') + '\n'
-      : '*PARQUEADERO - Comprobante de Ingreso*\n\n') +
+    if (!r.celular) { showToast('Este registro no tiene celular', 'error'); return; }
+    var ing = ingresoDe(r);
+    var info = INGRESOS[ing] || INGRESOS.Normal;
+    var valor = textoValor(r);
+    var msg = '*PARQUEADERO - ' + info.titulo + '*\n\n' +
+      (ing === 'Aliado' ? '*FICHA ' + fichaTexto(r.ficha) + '*\n' : '') +
+      (info.leyenda ? info.leyenda + '\n' : '') +
+      (r.ruta && ing === 'Aliado' ? 'Empresa: ' + r.ruta + '\n' : '') +
+      (info.leyenda || ing === 'Aliado' ? '\n' : '') +
       'Fecha: ' + formatFecha(fecha) + '\n' +
       'Hora de Ingreso: ' + formatHora(fecha) + '\n\n' +
-      'Nombre: ' + r.nombre + '\n' +
+      (r.nombre ? (ing === 'Aliado' ? 'Conductor: ' : 'Nombre: ') + r.nombre + '\n' : '') +
+      (r.cedula ? 'Cédula: ' + r.cedula + '\n' : '') +
       'Celular: ' + r.celular + '\n' +
       'Placa: ' + r.placa + '\n' +
-      'Vehículo: ' + tipoLabel(r.tipo) + '\n\n' +
+      'Vehículo: ' + tipoLabel(r.tipo) + '\n' +
+      (r.escarapela ? 'Escarapela: ' + r.escarapela + '\n' : '') +
+      (valor ? '*Valor: ' + valor + '* (tarifa plena)\n' : '') + '\n' +
       '--- TÉRMINOS Y CONDICIONES ---\n' +
       terminosPara(r).map(function(t, i) { return (i + 1) + '. ' + t; }).join('\n');
 
@@ -1809,10 +1923,11 @@
       if (icon) { icon.classList.remove('show'); icon.textContent = ''; }
     }
     document.getElementById('auto-badge').classList.remove('show');
-    // Volver a ingreso normal para no dar cortesias por error
-    document.getElementById('ruta').value = '';
+    // Volver a tarifa plena para no dar cortesias por error
+    ['ruta', 'cedula', 'escarapela'].forEach(function(id) { document.getElementById(id).value = ''; });
     var btnNormal = document.querySelector('.ingreso-type[data-ingreso="Normal"]');
     if (btnNormal) selectIngreso(btnNormal, 'Normal');
+    actualizarOpcionAliado();
     document.getElementById('placa').focus();
   }
 
@@ -1824,9 +1939,12 @@
     document.getElementById('stat-total').textContent = registrosHoy.length;
     document.getElementById('stat-carros').textContent = registrosHoy.filter(function(r) { return r.tipo === 'Carro'; }).length;
     document.getElementById('stat-motos').textContent = registrosHoy.filter(function(r) { return r.tipo === 'Moto'; }).length;
-    document.getElementById('stat-camiones').textContent = registrosHoy.filter(function(r) { return r.tipo === 'Camion'; }).length;
     document.getElementById('stat-buses').textContent = registrosHoy.filter(function(r) { return r.tipo === 'Bus'; }).length;
-    document.getElementById('stat-aliados').textContent = registrosHoy.filter(esAliado).length;
+    var recaudo = registrosHoy.reduce(function(s, r) {
+      return s + (!esSinCobro(r) && typeof r.valor === 'number' ? r.valor : 0);
+    }, 0);
+    document.getElementById('stat-recaudo').textContent = formatPesos(recaudo);
+    document.getElementById('stat-sincobro').textContent = registrosHoy.filter(esSinCobro).length;
 
     // Fichas de aliados que no han devuelto (de cualquier dia)
     var pendientes = fichasPendientes();
@@ -1851,8 +1969,9 @@
 
     // Aplicar filtro por tipo
     var filtrados = registrosHoy;
-    if (filtroActivo === 'Aliado') {
-      filtrados = registrosHoy.filter(esAliado);
+    if (filtroActivo.indexOf('ing:') === 0) {
+      var ingFiltro = filtroActivo.slice(4);
+      filtrados = registrosHoy.filter(function(r) { return ingresoDe(r) === ingFiltro; });
     } else if (filtroActivo !== 'Todos') {
       filtrados = registrosHoy.filter(function(r) { return r.tipo === filtroActivo; });
     }
@@ -1863,8 +1982,10 @@
     if (busqueda.length > 0) {
       filtrados = filtrados.filter(function(r) {
         return r.placa.toUpperCase().indexOf(busqueda) !== -1 ||
-               r.nombre.toUpperCase().indexOf(busqueda) !== -1 ||
+               (r.nombre || '').toUpperCase().indexOf(busqueda) !== -1 ||
                (r.ruta && r.ruta.toUpperCase().indexOf(busqueda) !== -1) ||
+               (r.cedula && r.cedula.indexOf(busqueda) !== -1) ||
+               (r.escarapela && r.escarapela.toUpperCase().indexOf(busqueda) !== -1) ||
                (r.ficha && String(r.ficha) === busqueda.replace(/^0+/, ''));
       });
     }
@@ -1893,12 +2014,18 @@
           ? ' · <span class="h-ficha-ok">Ficha devuelta' + (r.salida ? ' ' + formatHora(new Date(r.salida)) : '') + '</span>'
           : ' · <span class="h-ficha-pend">Ficha pendiente</span>';
       }
+      var badge = '';
+      if (aliado) badge = '<span class="badge-aliado">ALIANZA ' + fichaTexto(r.ficha) + '</span>';
+      else if (esSinCobro(r)) badge = '<span class="badge-aliado">' + esc(nombreIngreso(r).toUpperCase()) + '</span>';
+      else if (textoValor(r)) badge = '<span class="badge-aliado" style="background:linear-gradient(135deg,#43a047,#2e7d32);">' + esc(textoValor(r)) + '</span>';
+      var detalle = [r.nombre, r.celular].filter(Boolean).map(esc).join(' - ');
+      var extra = aliado ? r.ruta : (r.escarapela ? 'Escarapela ' + r.escarapela : (r.cedula ? 'CC ' + r.cedula : ''));
+      if (extra) detalle += (detalle ? ' · ' : '') + esc(extra);
       html += '<div class="history-item">' +
         '<div class="h-icon">' + getVehicleIcon(r.tipo) + '</div>' +
         '<div class="h-info">' +
-        '<div class="h-plate">' + esc(r.placa) +
-          (aliado ? '<span class="badge-aliado">ALIADO ' + fichaTexto(r.ficha) + '</span>' : '') + '</div>' +
-        '<div class="h-name">' + esc(r.nombre) + ' - ' + esc(r.celular) + (aliado && r.ruta ? ' · ' + esc(r.ruta) : '') + '</div>' +
+        '<div class="h-plate">' + esc(r.placa) + badge + '</div>' +
+        '<div class="h-name">' + detalle + '</div>' +
         '<div class="h-time">' + formatHora(fecha) + lineaFicha + '</div>' +
         '</div>' +
         '<div class="h-actions">' +
@@ -2083,7 +2210,8 @@
     function campo(v) { return String(v == null ? '' : v).replace(/[;\r\n]+/g, ' '); }
 
     csv += ['ID', 'Fecha', 'Hora', 'Placa', 'Tipo', 'Nombre', 'Celular',
-            'Ingreso', 'Ficha', 'Ruta/Aliado', 'Ficha devuelta', 'Hora salida'].join(sep) + '\n';
+            'Ingreso', 'Valor', 'Ficha', 'Empresa aliada', 'Cédula', 'Escarapela',
+            'Ficha devuelta', 'Hora salida'].join(sep) + '\n';
 
     for (var i = 0; i < datos.length; i++) {
       var r = datos[i];
@@ -2097,9 +2225,12 @@
         tipoLabel(r.tipo),
         r.nombre,
         r.celular,
-        aliado ? 'Aliado (cortesía)' : 'Normal',
+        nombreIngreso(r),
+        esSinCobro(r) ? 0 : (typeof r.valor === 'number' ? r.valor : (r.tarifaPendiente ? 'Por confirmar' : '')),
         aliado ? fichaTexto(r.ficha) : '',
         aliado ? r.ruta : '',
+        r.cedula || '',
+        r.escarapela || '',
         aliado ? (r.fichaDevuelta ? 'Sí' : 'No') : '',
         r.salida ? formatHora(new Date(r.salida)) : ''
       ].map(campo).join(sep) + '\n';
@@ -2147,6 +2278,9 @@
   document.getElementById('modal-receipt').addEventListener('click', function(e) {
     if (e.target === this) cerrarModal();
   });
+
+  // Estado inicial del formulario (tarifa del vehiculo seleccionado)
+  actualizarOpcionAliado();
 
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') cerrarModal();
