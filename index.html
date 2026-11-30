@@ -1080,6 +1080,10 @@
             <div class="icon">&#x1f3ab;</div>
             <div class="label">Stand</div>
           </div>
+          <div class="vehicle-type ingreso-type" onclick="selectIngreso(this, 'Aliado')" data-ingreso="Aliado" style="display:none;">
+            <div class="icon">&#x1f91d;</div>
+            <div class="label">Alianza</div>
+          </div>
         </div>
       </div>
       <div class="aliado-nota" id="aliado-nota"></div>
@@ -1435,8 +1439,10 @@
         }
       }
       actualizarOpcionAliado();
-      // Si es un bus de alianza, sugerir la empresa
+      // Si es un bus de alianza, sugerir alianza y la empresa
       if (encontrado.ingreso === 'Aliado' && vehiculoSeleccionado === 'Bus') {
+        var btnAlianza = document.querySelector('.ingreso-type[data-ingreso="Aliado"]');
+        if (btnAlianza) selectIngreso(btnAlianza, 'Aliado');
         document.getElementById('ruta').value = encontrado.ruta || '';
       }
     } else {
@@ -1537,7 +1543,7 @@
 
   // ===== Tarifas y tipos de ingreso =====
   // Tarifa plena (unico cobro). null = tarifa por confirmar.
-  var TARIFAS = { Carro: 20000, Moto: 10000, Camion: null };
+  var TARIFAS = { Carro: 20000, Moto: 10000, Bus: 40000, Camion: null };
 
   // 'Aliado' es el valor guardado para Alianza (se mantiene por los registros existentes)
   var INGRESOS = {
@@ -1567,16 +1573,29 @@
   function nombreIngreso(r) { return INGRESOS[ingresoDe(r)] ? INGRESOS[ingresoDe(r)].nombre : ingresoDe(r); }
   function esSinCobro(r) { return ingresoDe(r) !== 'Normal'; }
 
-  // El bus solo entra por Alianza; carro, moto y camion: tarifa plena, cortesia o stand
+  // Opciones de ingreso por vehiculo:
+  //   Bus: tarifa plena o alianza
+  //   Carro, moto y camion: tarifa plena, cortesia o stand
+  var INGRESOS_POR_VEHICULO = {
+    Bus: ['Normal', 'Aliado'],
+    otros: ['Normal', 'Cortesia', 'Stand']
+  };
+
+  function ingresosPermitidos(tipo) {
+    return INGRESOS_POR_VEHICULO[tipo] || INGRESOS_POR_VEHICULO.otros;
+  }
+
   function actualizarOpcionAliado() {
-    var esBus = vehiculoSeleccionado === 'Bus';
-    document.getElementById('grupo-ingreso').style.display = esBus ? 'none' : 'block';
+    var permitidos = ingresosPermitidos(vehiculoSeleccionado);
+    document.querySelectorAll('.ingreso-type').forEach(function(b) {
+      b.style.display = permitidos.indexOf(b.getAttribute('data-ingreso')) !== -1 ? '' : 'none';
+    });
     document.getElementById('label-normal').textContent = 'Tarifa plena ' + textoTarifa(vehiculoSeleccionado);
-    if (esBus) {
-      aplicarIngreso('Aliado');
-    } else if (ingresoSeleccionado === 'Aliado') {
+    if (permitidos.indexOf(ingresoSeleccionado) === -1) {
       var btnNormal = document.querySelector('.ingreso-type[data-ingreso="Normal"]');
       if (btnNormal) selectIngreso(btnNormal, 'Normal');
+    } else {
+      aplicarIngreso(ingresoSeleccionado);
     }
   }
 
@@ -1771,9 +1790,9 @@
     const nombre = document.getElementById('nombre').value.trim();
     const celular = document.getElementById('celular').value.trim();
 
-    // El bus siempre es alianza; los demas no pueden ser alianza
-    var ingreso = vehiculoSeleccionado === 'Bus' ? 'Aliado'
-      : (ingresoSeleccionado === 'Aliado' ? 'Normal' : ingresoSeleccionado);
+    // Solo se acepta un tipo de ingreso permitido para el vehiculo
+    var ingreso = ingresosPermitidos(vehiculoSeleccionado).indexOf(ingresoSeleccionado) !== -1
+      ? ingresoSeleccionado : 'Normal';
     var empresa = document.getElementById('ruta').value.trim();
     var cedula = document.getElementById('cedula').value.trim();
     var escarapela = document.getElementById('escarapela').value.trim();
