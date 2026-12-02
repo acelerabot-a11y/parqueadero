@@ -1000,6 +1000,76 @@
       .receipt-preview .receipt-cortesia { font-size: 3.5mm; }
     }
 
+    /* Consentimiento */
+    .consent-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      border: 2px solid var(--input-border);
+      border-radius: 12px;
+      background: var(--input-bg);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+    .consent-box input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; accent-color: #667eea; }
+    .consent-box a { color: #667eea; font-weight: 600; }
+
+    /* Ticket Ruta Navidena (diferente al normal) */
+    .receipt-preview .ruta-marco { border: 3px double var(--text); padding: 6px; border-radius: 4px; }
+    .receipt-preview .receipt-banner {
+      text-align: center;
+      font-weight: 800;
+      background: #000;
+      color: #fff;
+      padding: 4px 0;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .receipt-preview .terms .aviso { margin-top: 4px; }
+    .receipt-preview .firma { margin-top: 28px; border-top: 1px solid var(--text); text-align: center; font-size: 0.7rem; padding-top: 2px; }
+    .receipt-preview .huella { width: 70px; height: 85px; border: 1px solid var(--text); margin: 10px auto 0; font-size: 0.6rem; text-align: center; padding-top: 2px; }
+    .receipt-preview .acta-texto { font-size: 0.7rem; line-height: 1.4; margin: 6px 0; text-align: justify; }
+    @media print {
+      .receipt-preview .ruta-marco { border-color: black; padding: 1mm; }
+      .receipt-preview .receipt-banner { font-size: 4mm; padding: 1mm 0; margin-bottom: 1.5mm; }
+      .receipt-preview .firma { margin-top: 10mm; border-color: black; font-size: 2.6mm; }
+      .receipt-preview .huella { width: 16mm; height: 20mm; border-color: black; font-size: 2.2mm; }
+      .receipt-preview .acta-texto { font-size: 2.5mm; }
+    }
+
+    /* Papel de 80 mm (Star A300E): area imprimible 72 mm */
+    @media print {
+      .papel-80 body { width: 80mm; }
+      .papel-80 .container { max-width: 80mm; }
+      .papel-80 .receipt-preview { width: 72mm; padding: 2mm 4mm; font-size: 3.6mm; }
+      .papel-80 .receipt-preview .receipt-line { font-size: 3.4mm; }
+      .papel-80 .receipt-preview .terms { font-size: 2.6mm; }
+      .papel-80 .receipt-preview .acta-texto { font-size: 2.9mm; }
+    }
+
+    /* Cupos disponibles */
+    .cupos { display: flex; gap: 8px; margin-bottom: 18px; }
+    .cupo { flex: 1; background: var(--input-bg); border: 2px solid var(--input-border); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; }
+    .cupo b { display: block; font-size: 1.15rem; color: #2e7d32; }
+    .cupo.poco { border-color: #ffb74d; } .cupo.poco b { color: #f57c00; }
+    .cupo.lleno { border-color: #ef9a9a; } .cupo.lleno b { color: #e53935; }
+    .btn-salida { background: #e8f5e9; color: #2e7d32; }
+    .btn-salida:hover { background: #c8e6c9; }
+
+    .modal h3 { font-size: 1.05rem; margin-bottom: 14px; color: var(--text); }
+    .modal .check-line { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.35; }
+    .modal .check-line input { width: 18px; height: 18px; flex-shrink: 0; accent-color: #667eea; }
+    .modal .acta-info { background: var(--input-bg); border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.5; }
+    .ayuda-impresora { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-top: 14px; }
+    .ayuda-impresora b { color: var(--text-secondary); }
+    .header-btn-imp { right: 64px; }
+
     .toast.success { background: linear-gradient(135deg, #56ab2f, #438a25); }
     .toast.error { background: linear-gradient(135deg, #e53935, #c62828); }
   </style>
@@ -1008,6 +1078,7 @@
 
 <div class="header">
   <button class="theme-toggle" id="theme-toggle" onclick="toggleDarkMode()">&#x1f319;</button>
+  <button class="theme-toggle header-btn-imp" title="Impresora" onclick="abrirImpresora()">&#x1f5a8;</button>
   <div class="header-top">
     <div class="header-logo">&#x1f17f;</div>
     <div class="header-text">
@@ -1042,6 +1113,7 @@
   <div id="section-register" class="section active">
     <div id="form-card" class="card">
       <h2>Registrar Ingreso</h2>
+      <div class="cupos" id="cupos"></div>
 
       <div class="form-group">
         <label>Tipo de Vehículo</label>
@@ -1082,7 +1154,7 @@
           </div>
           <div class="vehicle-type ingreso-type" onclick="selectIngreso(this, 'Aliado')" data-ingreso="Aliado" style="display:none;">
             <div class="icon">&#x1f91d;</div>
-            <div class="label">Alianza</div>
+            <div class="label">Ruta Navideña</div>
           </div>
         </div>
       </div>
@@ -1092,6 +1164,25 @@
         <label>Nombre de la Empresa Aliada</label>
         <div class="input-wrapper">
           <input type="text" id="ruta" placeholder="Ej: Transportes La Navidad" maxlength="60">
+        </div>
+      </div>
+
+      <div id="grupo-alianza-extra" style="display:none;">
+        <div class="form-group">
+          <label>Ruta Navideña</label>
+          <select id="ruta-navidena"></select>
+        </div>
+        <div class="form-group">
+          <label>Coordinador que reporta el bus</label>
+          <div class="input-wrapper">
+            <input type="text" id="coordinador" placeholder="Nombre del coordinador de la alianza" maxlength="50">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>N° interno del bus (opcional)</label>
+          <div class="input-wrapper">
+            <input type="text" id="bus-numero" placeholder="Ej: 045" maxlength="12">
+          </div>
         </div>
       </div>
 
@@ -1132,6 +1223,11 @@
           <span class="input-icon" id="celular-icon"></span>
         </div>
       </div>
+
+      <label class="consent-box" for="consentimiento">
+        <input type="checkbox" id="consentimiento">
+        <span>Se informó al usuario y <b>acepta</b> los términos y condiciones, el aviso de <b>videovigilancia</b> y el <b>tratamiento de sus datos personales</b> (Ley 1581 de 2012). <a href="terminos.html" target="_blank" onclick="event.stopPropagation()">Ver texto completo</a></span>
+      </label>
 
       <button class="btn btn-primary" onclick="registrarIngreso()">Registrar Ingreso</button>
     </div>
@@ -1202,6 +1298,7 @@
 
       <div class="filter-chips">
         <button class="filter-chip active" onclick="setFilter('Todos', this)">Todos</button>
+        <button class="filter-chip" onclick="setFilter('adentro', this)">&#x1f17f; Adentro</button>
         <button class="filter-chip" onclick="setFilter('Carro', this)">&#x1f697; Carro</button>
         <button class="filter-chip" onclick="setFilter('Moto', this)">&#x1f3cd; Moto</button>
         <button class="filter-chip" onclick="setFilter('Camion', this)">&#x1f69a; Camión</button>
@@ -1264,7 +1361,92 @@
   <div class="modal">
     <div class="receipt-preview" id="modal-receipt-content"></div>
     <button class="btn btn-primary" onclick="imprimirReciboModal()" style="margin-top:16px;">Imprimir</button>
+    <button class="btn btn-secondary" id="btn-acta" onclick="abrirActa()">Ticket perdido · Acta de verificación</button>
     <button class="btn btn-secondary" onclick="cerrarModal()">Cerrar</button>
+  </div>
+</div>
+
+<!-- Modal acta por perdida de ticket -->
+<div class="modal-overlay" id="modal-acta">
+  <div class="modal">
+    <h3>Acta de verificación por pérdida de ticket</h3>
+    <div class="acta-info" id="acta-info"></div>
+    <div class="form-group">
+      <label>Nombre de quien reclama</label>
+      <input type="text" id="acta-nombre" maxlength="60" placeholder="Nombre completo">
+    </div>
+    <div class="form-group">
+      <label>Cédula de quien reclama</label>
+      <input type="text" id="acta-cedula" inputmode="numeric" maxlength="15" placeholder="Ej: 1012345678">
+    </div>
+    <div class="form-group">
+      <label>Celular (opcional)</label>
+      <input type="tel" id="acta-celular" maxlength="15" placeholder="Ej: 300 123 4567">
+    </div>
+    <div class="form-group">
+      <label>Quien reclama es</label>
+      <select id="acta-calidad">
+        <option value="Propietario">Propietario del vehículo</option>
+        <option value="Autorizado">Autorizado por el propietario (con carta)</option>
+        <option value="Conductor">Conductor de la empresa (bus)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>N° tarjeta de propiedad (licencia de tránsito)</label>
+      <input type="text" id="acta-tarjeta" maxlength="25" placeholder="Ej: 10012345678">
+    </div>
+    <div class="form-group">
+      <label>Propietario según la tarjeta</label>
+      <input type="text" id="acta-propietario" maxlength="60" placeholder="Nombre o empresa">
+    </div>
+    <div id="acta-checks"></div>
+    <div class="form-group" style="margin-top:12px;">
+      <label>Observaciones (opcional)</label>
+      <input type="text" id="acta-obs" maxlength="200" placeholder="Ej: color, estado, quien acompaña">
+    </div>
+    <div class="form-group">
+      <label>Operario que entrega</label>
+      <input type="text" id="acta-operario" maxlength="50" placeholder="Nombre del operario">
+    </div>
+    <button class="btn btn-primary" onclick="guardarActa()">Guardar acta, dar salida e imprimir</button>
+    <button class="btn btn-secondary" onclick="cerrarActa()">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal impresora -->
+<div class="modal-overlay" id="modal-impresora">
+  <div class="modal">
+    <h3>&#x1f5a8; Impresora</h3>
+    <div class="form-group">
+      <label>Cómo imprimir</label>
+      <select id="imp-metodo" onchange="guardarCfgImpresora()">
+        <option value="sistema">Ventana de impresión (PC con driver)</option>
+        <option value="bluetooth">Bluetooth directo (Chrome)</option>
+        <option value="rawbt">App RawBT (Android)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Papel</label>
+      <select id="imp-papel" onchange="guardarCfgImpresora()">
+        <option value="58">58 mm (Jaltech POS 58)</option>
+        <option value="80">80 mm (Star A300E)</option>
+      </select>
+    </div>
+    <div class="aliado-nota show" id="imp-estado"></div>
+    <label class="consent-box" for="imp-sintildes">
+      <input type="checkbox" id="imp-sintildes" onchange="guardarCfgImpresora()">
+      <span>Quitar tildes y ñ (solo si la impresora saca símbolos raros)</span>
+    </label>
+    <button class="btn btn-primary" id="btn-conectar-bt" onclick="conectarImpresora()">Conectar impresora Bluetooth</button>
+    <button class="btn btn-secondary" onclick="imprimirPrueba()">Imprimir prueba</button>
+    <button class="btn btn-secondary" onclick="cerrarImpresora()">Cerrar</button>
+    <div class="ayuda-impresora">
+      <b>Star A300E (80 mm):</b> elija <b>Papel 80 mm</b>. Tiene Bluetooth 5.2 dual, así que debe aparecer en <b>Bluetooth directo</b>; si no, use RawBT. En PC también funciona por cable USB-C con su driver.<br>
+      <b>Jaltech POS 58 mm en celular Android:</b> encienda la impresora, abra esta página en <b>Chrome</b>, elija <b>Bluetooth directo</b>, toque <b>Conectar</b> y escoja la impresora en la lista.<br>
+      <b>Si no aparece en la lista:</b> instale <b>RawBT</b> (Play Store), emparéjela allí y elija <b>App RawBT</b>.<br>
+      <b>En PC Windows:</b> instale el driver de la impresora (POS-58), emparéjela, déjela como predeterminada y use <b>Ventana de impresión</b>, papel 58 mm.<br>
+      <b>iPhone:</b> Safari no permite Bluetooth; use la app Bluefy o un PC/Android.
+    </div>
   </div>
 </div>
 
@@ -1357,11 +1539,50 @@
       dias[now.getDay()] + ' ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
   }
 
+  // Cupos del parqueadero (aproximados). null = sin limite definido.
+  var CUPOS = { Carro: 250, Moto: 200, Bus: 20, Camion: null };
+
+  // Vehiculos que estan adentro: entraron hoy y no tienen salida
+  function estaAdentro(r) {
+    return !r.salida && new Date(r.fecha).toDateString() === new Date().toDateString();
+  }
+
+  function ocupados(tipo) {
+    return getRegistros().filter(function(r) { return r.tipo === tipo && estaAdentro(r); }).length;
+  }
+
+  function libres(tipo) {
+    return typeof CUPOS[tipo] === 'number' ? CUPOS[tipo] - ocupados(tipo) : null;
+  }
+
   function actualizarContadorActivos() {
-    var registros = getRegistros();
-    var hoy = new Date().toDateString();
-    var count = registros.filter(function(r) { return new Date(r.fecha).toDateString() === hoy; }).length;
+    var count = getRegistros().filter(estaAdentro).length;
     document.getElementById('active-count').textContent = count;
+    var cont = document.getElementById('cupos');
+    if (!cont) return;
+    var tipos = [['Carro', '\u{1F697} Carros'], ['Moto', '\u{1F3CD} Motos'], ['Bus', '\u{1F68C} Buses']];
+    cont.innerHTML = tipos.map(function(t) {
+      var total = CUPOS[t[0]];
+      var l = libres(t[0]);
+      var clase = l <= 0 ? 'lleno' : (l <= Math.max(2, Math.round(total * 0.1)) ? 'poco' : '');
+      return '<div class="cupo ' + clase + '"><b>' + Math.max(l, 0) + '</b>libres de ' + total + '<br>' + t[1] + '</div>';
+    }).join('');
+  }
+
+  function darSalida(id) {
+    var r = getRegistros().find(function(x) { return x.id === id; });
+    if (!r || r.salida) return;
+    if (!confirm('¿Dar salida a ' + r.placa + '? Verifique el ticket antes de entregar el vehículo.')) return;
+    var cambios = { salida: new Date().toISOString() };
+    registrosRef.doc(String(id)).update(cambios).catch(function(err) {
+      console.log('Error registrando salida:', err);
+      showToast('No se pudo guardar la salida en la nube', 'error');
+    });
+    r.salida = cambios.salida;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(registrosCache)); } catch (e) {}
+    renderHistorial();
+    actualizarContadorActivos();
+    showToast('Salida registrada: ' + r.placa);
   }
 
   actualizarReloj();
@@ -1444,6 +1665,9 @@
         var btnAlianza = document.querySelector('.ingreso-type[data-ingreso="Aliado"]');
         if (btnAlianza) selectIngreso(btnAlianza, 'Aliado');
         document.getElementById('ruta').value = encontrado.ruta || '';
+        if (RUTAS_NAVIDENAS.indexOf(encontrado.rutaNavidena) !== -1) document.getElementById('ruta-navidena').value = encontrado.rutaNavidena;
+        document.getElementById('coordinador').value = encontrado.coordinador || '';
+        document.getElementById('bus-numero').value = encontrado.busNumero || '';
       }
     } else {
       document.getElementById('auto-badge').classList.remove('show');
@@ -1550,14 +1774,21 @@
     Normal:   { nombre: 'Tarifa plena', titulo: 'Comprobante de Ingreso' },
     Cortesia: { nombre: 'Cortesía', titulo: 'Ingreso de Cortesía', leyenda: 'CORTESÍA · SIN COBRO' },
     Stand:    { nombre: 'Stand', titulo: 'Ingreso Stand', leyenda: 'STAND · SIN COBRO' },
-    Aliado:   { nombre: 'Alianza', titulo: 'Ficha de Ingreso Alianza', leyenda: 'ALIANZA · SIN COBRO' }
+    Aliado:   { nombre: 'Ruta Navideña', titulo: 'Ticket Ruta Navideña', leyenda: 'ALIANZA · SIN COBRO' }
   };
+
+  // Rutas navidenas (mismos nombres que en la boleteria)
+  var RUTAS_NAVIDENAS = ['Ruta 1 - Nemocón', 'Ruta 2', 'Ruta 3', 'Ruta 4', 'Ruta 5', 'Ruta 6'];
+
+  // Datos del responsable para el aviso de datos personales (completar cuando los confirmen)
+  var NEGOCIO = { nombre: 'PARQUEADERO', responsable: '', nit: '', contacto: '' };
+  var VERSION_TERMINOS = '2026-12';
 
   var NOTAS_INGRESO = {
     Normal: '',
     Cortesia: 'Ingresa <b>sin cobro</b>. Persona autorizada: registre su <b>cédula</b> o identifíquela por la <b>placa</b>.',
     Stand: 'Ingresa <b>sin cobro</b>. Debe <b>presentar la escarapela</b> y dejarla <b>visible dentro del vehículo</b>.',
-    Aliado: 'Bus de <b>alianza</b>: ingresa <b>sin cobro</b>. Se asigna una <b>ficha consecutiva</b> que debe devolver a la salida.'
+    Aliado: 'Bus de <b>Ruta Navideña</b> (alianza): ingresa <b>sin cobro</b>. El <b>coordinador</b> informa qué bus y qué placa. Se imprime un ticket <b>RUTA NAVIDEÑA</b> con ficha consecutiva y código de control, que se devuelve a la salida.'
   };
 
   function formatPesos(n) {
@@ -1613,6 +1844,7 @@
     ingresoSeleccionado = tipo;
     function mostrar(id, si) { document.getElementById(id).style.display = si ? 'block' : 'none'; }
     mostrar('grupo-ruta', tipo === 'Aliado');
+    mostrar('grupo-alianza-extra', tipo === 'Aliado');
     mostrar('grupo-cedula', tipo === 'Cortesia');
     mostrar('grupo-escarapela', tipo === 'Stand');
     var nota = document.getElementById('aliado-nota');
@@ -1630,18 +1862,25 @@
   function fichaTexto(n) { return 'N° ' + String(n).padStart(3, '0'); }
 
   // Consecutivo de fichas compartido entre todos los dispositivos (Firestore)
-  function siguienteFicha() {
-    var ref = registrosRef.doc(CONTADOR_FICHAS_ID);
+  function siguienteConsecutivo(docId, maxLocal) {
+    var ref = registrosRef.doc(docId);
     return db.runTransaction(function(tx) {
       return tx.get(ref).then(function(doc) {
         var ultimo = (doc.exists && doc.data().ultimo) || 0;
         // Por si el contador quedo atras de lo que ya existe
-        var maxLocal = maxFichaLocal();
         var n = Math.max(ultimo, maxLocal) + 1;
         tx.set(ref, { ultimo: n });
         return n;
       });
     });
+  }
+
+  function siguienteFicha() { return siguienteConsecutivo(CONTADOR_FICHAS_ID, maxFichaLocal()); }
+
+  // Codigo de control impreso en el ticket (sale del ID, no se puede adivinar)
+  function codigoControl(r) {
+    var c = String(r.id || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-6).padStart(6, '0');
+    return c.slice(0, 3) + '-' + c.slice(3);
   }
 
   function maxFichaLocal() {
@@ -1652,7 +1891,7 @@
 
   function fichasPendientes() {
     return getRegistros()
-      .filter(function(r) { return esAliado(r) && !r.fichaDevuelta; })
+      .filter(function(r) { return esAliado(r) && !r.fichaDevuelta && !r.acta; })
       .sort(function(a, b) { return (a.ficha || 0) - (b.ficha || 0); });
   }
 
@@ -1669,6 +1908,7 @@
     r.salida = cambios.salida;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(registrosCache)); } catch(e) {}
     renderHistorial();
+    actualizarContadorActivos();
     showToast('Ficha ' + fichaTexto(r.ficha) + ' devuelta');
   }
 
@@ -1705,28 +1945,46 @@
   }
 
   // Terminos del recibo (se usan en el recibo impreso y en WhatsApp)
-  var TERMINOS = [
-    'Conserve su comprobante y realice el pago correspondiente.',
-    'No nos responsabilizamos por objetos dejados en el vehículo.',
-    'Reporte cualquier daño antes de retirar el vehículo.',
-    'El vehículo debe ser retirado antes de la medianoche (11:59 P.M.) del mismo día.',
-    'La administración podrá retirar vehículos que incumplan estas condiciones.'
-  ];
-
   var TERMINOS_COMUNES = [
-    'No nos responsabilizamos por objetos dejados en el vehículo.',
+    'Este ticket es necesario para retirar el vehículo. Si lo pierde, solo se entrega con acta de verificación, presentando la tarjeta de propiedad y el documento de identidad original.',
+    'Declare al ingreso los objetos de valor que deje en el vehículo.',
     'Reporte cualquier daño antes de retirar el vehículo.',
     'El vehículo debe ser retirado antes de la medianoche (11:59 P.M.) del mismo día.'
   ];
 
+  var TERMINOS = ['Conserve su comprobante y realice el pago correspondiente.']
+    .concat(TERMINOS_COMUNES)
+    .concat(['La administración podrá retirar vehículos que incumplan estas condiciones.']);
+
   var TERMINOS_POR_INGRESO = {
-    Aliado: ['Ingreso por alianza: no genera cobro.', 'Devuelva esta ficha al retirar el vehículo.'].concat(TERMINOS_COMUNES),
+    Aliado: ['Ingreso Ruta Navideña por alianza: no genera cobro.', 'Devuelva este ticket al retirar el bus; se verifica la ficha y el código de control.'].concat(TERMINOS_COMUNES),
     Cortesia: ['Ingreso de cortesía autorizado: no genera cobro.'].concat(TERMINOS_COMUNES),
     Stand: ['Ingreso para stand: no genera cobro.', 'Mantenga la escarapela visible dentro del vehículo.'].concat(TERMINOS_COMUNES)
   };
 
   function terminosPara(registro) {
     return TERMINOS_POR_INGRESO[ingresoDe(registro)] || TERMINOS;
+  }
+
+  // Avisos legales que van en todos los tickets
+  function avisosLegales() {
+    var responsable = NEGOCIO.responsable
+      ? NEGOCIO.responsable + (NEGOCIO.nit ? ' (NIT ' + NEGOCIO.nit + ')' : '')
+      : 'la administración del parqueadero';
+    var contacto = NEGOCIO.contacto ? ' en ' + NEGOCIO.contacto : ' en la administración del parqueadero';
+    return [
+      'VIDEOVIGILANCIA: este lugar es monitoreado por cámaras. Las imágenes se graban y se usan solo para seguridad y control del parqueadero.',
+      'DATOS PERSONALES: al registrar su ingreso autoriza a ' + responsable + ' a tratar su nombre, celular, documento y placa para controlar la entrada y salida del vehículo y contactarle sobre el servicio (Ley 1581 de 2012 y Decreto 1377 de 2013). Puede conocer, actualizar, rectificar o pedir que se supriman sus datos' + contacto + '.'
+    ];
+  }
+
+  function urlTerminos() {
+    var base = (location.protocol === 'file:' ? '' : location.host + location.pathname.replace(/[^\/]*$/, ''));
+    return base ? base + 'terminos.html' : 'terminos.html';
+  }
+
+  function nombreRuta(r) {
+    return [r.rutaNavidena, r.ruta].filter(Boolean).join(' · ');
   }
 
   // Texto del valor a pagar (solo tarifa plena). '' si no aplica.
@@ -1747,17 +2005,22 @@
     var info = INGRESOS[ing] || INGRESOS.Normal;
     var bloqueIngreso = '';
     if (ing === 'Aliado') {
-      bloqueIngreso = '<div class="receipt-ficha">FICHA ' + fichaTexto(registro.ficha) + '</div>' +
+      bloqueIngreso = '<div class="receipt-banner">★ RUTA NAVIDEÑA ★</div>' +
+        '<div class="receipt-ficha">FICHA ' + fichaTexto(registro.ficha) + '</div>' +
         '<div class="receipt-cortesia">' + info.leyenda + '</div>' +
+        (registro.rutaNavidena ? lineaRecibo('Ruta:', registro.rutaNavidena) : '') +
         (registro.ruta ? lineaRecibo('Empresa:', registro.ruta) : '') +
+        (registro.busNumero ? lineaRecibo('Bus N°:', registro.busNumero) : '') +
+        (registro.coordinador ? lineaRecibo('Coordinador:', registro.coordinador) : '') +
+        lineaRecibo('Control:', codigoControl(registro)) +
         '<div class="receipt-divider"></div>';
     } else if (info.leyenda) {
       bloqueIngreso = '<div class="receipt-cortesia">' + info.leyenda + '</div>' +
         '<div class="receipt-divider"></div>';
     }
     var valor = textoValor(registro);
-    return '<div class="receipt-header">' +
-      'PARQUEADERO<br>' +
+    var html = '<div class="receipt-header">' +
+      esc(NEGOCIO.nombre) + '<br>' +
       '<span style="font-size:0.75rem;font-weight:normal;">' + info.titulo + '</span>' +
       '</div>' +
       bloqueIngreso +
@@ -1782,7 +2045,11 @@
       '<div class="terms">' +
       '<h4>TÉRMINOS Y CONDICIONES</h4>' +
       terminosPara(registro).map(function(t, i) { return '<p>' + (i + 1) + '. ' + t + '</p>'; }).join('') +
+      avisosLegales().map(function(t) { return '<p class="aviso">' + esc(t) + '</p>'; }).join('') +
+      (registro.consentimiento ? '<p class="aviso"><b>✔ El usuario fue informado y aceptó estos términos y el tratamiento de sus datos.</b></p>' : '') +
+      '<p class="aviso">Texto completo: ' + esc(urlTerminos()) + '</p>' +
       '</div>';
+    return ing === 'Aliado' ? '<div class="ruta-marco">' + html + '</div>' : html;
   }
 
   function registrarIngreso() {
@@ -1796,8 +2063,13 @@
     var empresa = document.getElementById('ruta').value.trim();
     var cedula = document.getElementById('cedula').value.trim();
     var escarapela = document.getElementById('escarapela').value.trim();
+    var rutaNavidena = document.getElementById('ruta-navidena').value;
+    var coordinador = document.getElementById('coordinador').value.trim();
+    var busNumero = document.getElementById('bus-numero').value.trim();
 
     if (ingreso === 'Aliado' && empresa.length < 2) { showToast('Ingrese el nombre de la empresa aliada', 'error'); return; }
+    if (ingreso === 'Aliado' && !rutaNavidena) { showToast('Seleccione la ruta navideña', 'error'); return; }
+    if (ingreso === 'Aliado' && coordinador.length < 2) { showToast('Ingrese el coordinador que reporta el bus', 'error'); return; }
     if (!placa) { showToast('Ingrese la placa del vehículo', 'error'); return; }
     if (!placaValida(placa)) { showToast('Placa inválida (ej: ABC 123 o ABC 12D)', 'error'); return; }
     if (ingreso === 'Cortesia' && cedula && !/^[0-9]{5,12}$/.test(cedula.replace(/[\s.]/g, ''))) {
@@ -1807,7 +2079,16 @@
     if (ingreso !== 'Aliado' && nombre.length < 2) { showToast('Ingrese el nombre', 'error'); return; }
     if (ingreso === 'Normal' && !celular) { showToast('Ingrese el celular', 'error'); return; }
     if (celular && !celularValido(celular)) { showToast('Celular inválido (solo números, 7 a 13 dígitos)', 'error'); return; }
+    var cuposLibres = libres(vehiculoSeleccionado);
+    if (cuposLibres !== null && cuposLibres <= 0 &&
+        !confirm('No quedan cupos de ' + tipoLabel(vehiculoSeleccionado) + ' (' + CUPOS[vehiculoSeleccionado] + '). ¿Registrar de todas formas?')) {
+      return;
+    }
+    if (!document.getElementById('consentimiento').checked) {
+      showToast('Informe al usuario y marque la aceptación de términos y datos', 'error'); return;
+    }
 
+    const ahora = new Date().toISOString();
     const registro = {
       id: generarId(),
       placa: placa,
@@ -1815,7 +2096,8 @@
       celular: celular,
       tipo: vehiculoSeleccionado,
       ingreso: ingreso,
-      fecha: new Date().toISOString()
+      fecha: ahora,
+      consentimiento: { acepta: true, version: VERSION_TERMINOS, fecha: ahora }
     };
 
     if (ingreso === 'Normal') {
@@ -1837,6 +2119,9 @@
     if (registrando) return;
     registrando = true;
     registro.ruta = empresa;
+    registro.rutaNavidena = rutaNavidena;
+    registro.coordinador = coordinador;
+    if (busNumero) registro.busNumero = busNumero;
     registro.fichaDevuelta = false;
     siguienteFicha().then(function(n) {
       registro.ficha = n;
@@ -1879,7 +2164,7 @@
     document.getElementById('success-card').style.animation = 'fadeIn 0.4s ease-out';
 
     if (esAliado(registro)) {
-      showToast('Alianza ' + placa + ' registrada - Ficha ' + fichaTexto(registro.ficha));
+      showToast('Ruta Navideña ' + placa + ' registrada - Ficha ' + fichaTexto(registro.ficha));
     } else if (esSinCobro(registro)) {
       showToast(nombreIngreso(registro) + ': ' + placa + ' registrado sin cobro');
     } else {
@@ -1890,7 +2175,8 @@
   }
 
   function imprimirRecibo() {
-    window.print();
+    if (impresoraCfg.metodo === 'sistema' || !ultimoRegistro) { window.print(); return; }
+    imprimirBytes(escposRecibo(ultimoRegistro));
   }
 
   function compartirWhatsApp() {
@@ -1902,9 +2188,12 @@
     var info = INGRESOS[ing] || INGRESOS.Normal;
     var valor = textoValor(r);
     var msg = '*PARQUEADERO - ' + info.titulo + '*\n\n' +
-      (ing === 'Aliado' ? '*FICHA ' + fichaTexto(r.ficha) + '*\n' : '') +
+      (ing === 'Aliado' ? '*★ RUTA NAVIDEÑA ★*\n*FICHA ' + fichaTexto(r.ficha) + '*\n' : '') +
       (info.leyenda ? info.leyenda + '\n' : '') +
+      (r.rutaNavidena && ing === 'Aliado' ? 'Ruta: ' + r.rutaNavidena + '\n' : '') +
       (r.ruta && ing === 'Aliado' ? 'Empresa: ' + r.ruta + '\n' : '') +
+      (r.busNumero && ing === 'Aliado' ? 'Bus N°: ' + r.busNumero + '\n' : '') +
+      (ing === 'Aliado' ? 'Control: ' + codigoControl(r) + '\n' : '') +
       (info.leyenda || ing === 'Aliado' ? '\n' : '') +
       'Fecha: ' + formatFecha(fecha) + '\n' +
       'Hora de Ingreso: ' + formatHora(fecha) + '\n\n' +
@@ -1916,7 +2205,8 @@
       (r.escarapela ? 'Escarapela: ' + r.escarapela + '\n' : '') +
       (valor ? '*Valor: ' + valor + '* (tarifa plena)\n' : '') + '\n' +
       '--- TÉRMINOS Y CONDICIONES ---\n' +
-      terminosPara(r).map(function(t, i) { return (i + 1) + '. ' + t; }).join('\n');
+      terminosPara(r).map(function(t, i) { return (i + 1) + '. ' + t; }).join('\n') + '\n\n' +
+      avisosLegales().join('\n\n') + '\n\nTexto completo: ' + urlTerminos();
 
     var celular = String(r.celular).replace(/[^0-9]/g, '');
     if (celular.length === 10) celular = '57' + celular;
@@ -1943,7 +2233,8 @@
     }
     document.getElementById('auto-badge').classList.remove('show');
     // Volver a tarifa plena para no dar cortesias por error
-    ['ruta', 'cedula', 'escarapela'].forEach(function(id) { document.getElementById(id).value = ''; });
+    ['ruta', 'cedula', 'escarapela', 'ruta-navidena', 'coordinador', 'bus-numero'].forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('consentimiento').checked = false;
     var btnNormal = document.querySelector('.ingreso-type[data-ingreso="Normal"]');
     if (btnNormal) selectIngreso(btnNormal, 'Normal');
     actualizarOpcionAliado();
@@ -1978,7 +2269,7 @@
         '<div class="h-icon">' + getVehicleIcon(r.tipo) + '</div>' +
         '<div class="h-info">' +
         '<div class="h-plate">Ficha ' + fichaTexto(r.ficha) + ' · ' + esc(r.placa) + '</div>' +
-        '<div class="h-name">' + esc(r.ruta || r.nombre) + '</div>' +
+        '<div class="h-name">' + esc(nombreRuta(r) || r.nombre) + (r.coordinador ? ' · Coord. ' + esc(r.coordinador) : '') + '</div>' +
         '<div class="h-time">Entró ' + (esHoy ? '' : formatFecha(f) + ' ') + formatHora(f) + '</div>' +
         '</div>' +
         '<div class="h-actions">' +
@@ -1991,6 +2282,8 @@
     if (filtroActivo.indexOf('ing:') === 0) {
       var ingFiltro = filtroActivo.slice(4);
       filtrados = registrosHoy.filter(function(r) { return ingresoDe(r) === ingFiltro; });
+    } else if (filtroActivo === 'adentro') {
+      filtrados = registrosHoy.filter(estaAdentro);
     } else if (filtroActivo !== 'Todos') {
       filtrados = registrosHoy.filter(function(r) { return r.tipo === filtroActivo; });
     }
@@ -2003,6 +2296,9 @@
         return r.placa.toUpperCase().indexOf(busqueda) !== -1 ||
                (r.nombre || '').toUpperCase().indexOf(busqueda) !== -1 ||
                (r.ruta && r.ruta.toUpperCase().indexOf(busqueda) !== -1) ||
+               (r.rutaNavidena && r.rutaNavidena.toUpperCase().indexOf(busqueda) !== -1) ||
+               (r.coordinador && r.coordinador.toUpperCase().indexOf(busqueda) !== -1) ||
+               (esAliado(r) && codigoControl(r).replace('-', '') === busqueda.replace(/[\s-]/g, '')) ||
                (r.cedula && r.cedula.indexOf(busqueda) !== -1) ||
                (r.escarapela && r.escarapela.toUpperCase().indexOf(busqueda) !== -1) ||
                (r.ficha && String(r.ficha) === busqueda.replace(/^0+/, ''));
@@ -2028,17 +2324,23 @@
       var idSeguro = esc(String(r.id).replace(/[^A-Za-z0-9_-]/g, ''));
       var aliado = esAliado(r);
       var lineaFicha = '';
-      if (aliado) {
+      if (r.acta) {
+        lineaFicha = ' · <span class="h-ficha-pend">Ticket perdido · Acta N° ' + String(r.acta.numero).padStart(3, '0') + '</span>';
+      } else if (aliado) {
         lineaFicha = r.fichaDevuelta
           ? ' · <span class="h-ficha-ok">Ficha devuelta' + (r.salida ? ' ' + formatHora(new Date(r.salida)) : '') + '</span>'
           : ' · <span class="h-ficha-pend">Ficha pendiente</span>';
+      } else {
+        lineaFicha = r.salida
+          ? ' · <span class="h-ficha-ok">Salió ' + formatHora(new Date(r.salida)) + '</span>'
+          : ' · <span class="h-ficha-pend">Adentro</span>';
       }
       var badge = '';
-      if (aliado) badge = '<span class="badge-aliado">ALIANZA ' + fichaTexto(r.ficha) + '</span>';
+      if (aliado) badge = '<span class="badge-aliado">RUTA NAVIDEÑA ' + fichaTexto(r.ficha) + '</span>';
       else if (esSinCobro(r)) badge = '<span class="badge-aliado">' + esc(nombreIngreso(r).toUpperCase()) + '</span>';
       else if (textoValor(r)) badge = '<span class="badge-aliado" style="background:linear-gradient(135deg,#43a047,#2e7d32);">' + esc(textoValor(r)) + '</span>';
       var detalle = [r.nombre, r.celular].filter(Boolean).map(esc).join(' - ');
-      var extra = aliado ? r.ruta : (r.escarapela ? 'Escarapela ' + r.escarapela : (r.cedula ? 'CC ' + r.cedula : ''));
+      var extra = aliado ? nombreRuta(r) : (r.escarapela ? 'Escarapela ' + r.escarapela : (r.cedula ? 'CC ' + r.cedula : ''));
       if (extra) detalle += (detalle ? ' · ' : '') + esc(extra);
       html += '<div class="history-item">' +
         '<div class="h-icon">' + getVehicleIcon(r.tipo) + '</div>' +
@@ -2048,7 +2350,8 @@
         '<div class="h-time">' + formatHora(fecha) + lineaFicha + '</div>' +
         '</div>' +
         '<div class="h-actions">' +
-        (aliado && !r.fichaDevuelta ? '<button class="btn-small btn-devolver" onclick="devolverFicha(\'' + idSeguro + '\')">Devolver</button>' : '') +
+        (aliado && !r.fichaDevuelta && !r.acta ? '<button class="btn-small btn-devolver" onclick="devolverFicha(\'' + idSeguro + '\')">Devolver</button>' : '') +
+        (!aliado && !r.salida ? '<button class="btn-small btn-salida" onclick="darSalida(\'' + idSeguro + '\')">Salida</button>' : '') +
         '<button class="btn-small btn-view" onclick="verRecibo(\'' + idSeguro + '\')">Ver</button>' +
         '<button class="btn-small btn-delete" onclick="eliminarRegistro(\'' + idSeguro + '\')">X</button>' +
         '</div>' +
@@ -2065,6 +2368,9 @@
     if (!registro) return;
     registroModal = registro;
     document.getElementById('modal-receipt-content').innerHTML = generarRecibo(registro);
+    document.getElementById('btn-acta').textContent = registro.acta
+      ? 'Reimprimir acta N° ' + String(registro.acta.numero).padStart(3, '0')
+      : 'Ticket perdido · Acta de verificación';
     document.getElementById('modal-receipt').classList.add('active');
   }
 
@@ -2072,6 +2378,7 @@
     if (!registroModal) return;
     // El recibo que se ve es el que se comparte por WhatsApp
     ultimoRegistro = registroModal;
+    if (impresoraCfg.metodo !== 'sistema') { imprimirBytes(escposRecibo(registroModal)); return; }
     document.getElementById('receipt-preview').innerHTML = generarRecibo(registroModal);
     document.getElementById('form-card').style.display = 'none';
     document.getElementById('success-card').style.display = 'block';
@@ -2230,7 +2537,9 @@
 
     csv += ['ID', 'Fecha', 'Hora', 'Placa', 'Tipo', 'Nombre', 'Celular',
             'Ingreso', 'Valor', 'Ficha', 'Empresa aliada', 'Cédula', 'Escarapela',
-            'Ficha devuelta', 'Hora salida'].join(sep) + '\n';
+            'Ficha devuelta', 'Hora salida', 'Ruta navideña', 'Coordinador', 'Bus N°',
+            'Código control', 'Aceptó términos y datos', 'Acta pérdida N°', 'Reclamante',
+            'Cédula reclamante', 'Tarjeta de propiedad', 'Operario acta'].join(sep) + '\n';
 
     for (var i = 0; i < datos.length; i++) {
       var r = datos[i];
@@ -2251,7 +2560,17 @@
         r.cedula || '',
         r.escarapela || '',
         aliado ? (r.fichaDevuelta ? 'Sí' : 'No') : '',
-        r.salida ? formatHora(new Date(r.salida)) : ''
+        r.salida ? formatHora(new Date(r.salida)) : '',
+        r.rutaNavidena || '',
+        r.coordinador || '',
+        r.busNumero || '',
+        aliado ? codigoControl(r) : '',
+        r.consentimiento ? 'Sí' : '',
+        r.acta ? String(r.acta.numero).padStart(3, '0') : '',
+        r.acta ? r.acta.reclamante.nombre : '',
+        r.acta ? r.acta.reclamante.cedula : '',
+        r.acta ? r.acta.tarjeta : '',
+        r.acta ? r.acta.operario : ''
       ].map(campo).join(sep) + '\n';
     }
 
@@ -2298,11 +2617,480 @@
     if (e.target === this) cerrarModal();
   });
 
+  function fechaCorta(d) {
+    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+
+  // ===== Acta de verificacion por perdida de ticket =====
+  var CONTADOR_ACTAS_ID = '_contador_actas';
+  var VERIFICACIONES_ACTA = [
+    { id: 'placa', texto: 'La placa del vehículo coincide con la tarjeta de propiedad', obligatoria: true },
+    { id: 'cedula', texto: 'Se verificó el documento de identidad original de quien reclama', obligatoria: true },
+    { id: 'titular', texto: 'Quien reclama es el propietario, o presenta autorización escrita del propietario o de la empresa', obligatoria: true },
+    { id: 'llaves', texto: 'Quien reclama tiene las llaves del vehículo', obligatoria: false },
+    { id: 'copia', texto: 'Se tomó foto o copia de los documentos', obligatoria: false },
+    { id: 'camaras', texto: 'Se revisó la grabación de las cámaras del ingreso', obligatoria: false }
+  ];
+  var DECLARACION_ACTA = 'Declaro que soy el propietario o la persona autorizada del vehículo descrito, que perdí el ticket de ingreso y que los datos y documentos presentados son verdaderos. Recibo el vehículo a satisfacción. Autorizo el tratamiento de mis datos para este trámite (Ley 1581 de 2012).';
+  var registroActa = null;
+  var guardandoActa = false;
+
+  function actaTexto(n) { return 'N° ' + String(n).padStart(3, '0'); }
+
+  function maxActaLocal() {
+    var max = 0;
+    registrosCache.forEach(function(r) { if (r.acta && r.acta.numero > max) max = r.acta.numero; });
+    return max;
+  }
+
+  function abrirActa() {
+    var r = registroModal;
+    if (!r) return;
+    cerrarModal();
+    if (r.acta) { imprimirActa(r); return; }
+    registroActa = r;
+    var f = new Date(r.fecha);
+    document.getElementById('acta-info').innerHTML =
+      '<b>' + esc(r.placa) + '</b> · ' + esc(tipoLabel(r.tipo)) + ' · ' + esc(nombreIngreso(r)) +
+      (esAliado(r) ? ' ' + fichaTexto(r.ficha) : '') +
+      '<br>Ingresó: ' + formatFecha(f) + ' ' + formatHora(f) +
+      (r.nombre ? '<br>Registrado a nombre de: ' + esc(r.nombre) : '') +
+      (r.ruta ? '<br>Empresa: ' + esc(r.ruta) : '');
+    ['acta-nombre', 'acta-cedula', 'acta-celular', 'acta-tarjeta', 'acta-propietario', 'acta-obs'].forEach(function(id) {
+      document.getElementById(id).value = '';
+    });
+    var operario = '';
+    try { operario = localStorage.getItem('parqueadero_operario') || ''; } catch (e) {}
+    document.getElementById('acta-operario').value = operario;
+    document.getElementById('acta-calidad').value = esAliado(r) ? 'Conductor' : 'Propietario';
+    document.getElementById('acta-checks').innerHTML = VERIFICACIONES_ACTA.map(function(v) {
+      return '<label class="check-line"><input type="checkbox" data-verif="' + v.id + '"><span>' + esc(v.texto) +
+        (v.obligatoria ? ' <b>*</b>' : ' (si aplica)') + '</span></label>';
+    }).join('');
+    document.getElementById('modal-acta').classList.add('active');
+  }
+
+  function cerrarActa() {
+    document.getElementById('modal-acta').classList.remove('active');
+    registroActa = null;
+  }
+
+  function guardarActa() {
+    var r = registroActa;
+    if (!r || guardandoActa) return;
+    function val(id) { return document.getElementById(id).value.trim(); }
+    var nombre = val('acta-nombre');
+    var cedula = val('acta-cedula').replace(/[\s.]/g, '');
+    var celular = val('acta-celular');
+    var tarjeta = val('acta-tarjeta');
+    var propietario = val('acta-propietario');
+    var operario = val('acta-operario');
+
+    if (nombre.length < 2) { showToast('Ingrese el nombre de quien reclama', 'error'); return; }
+    if (!/^[0-9]{5,12}$/.test(cedula)) { showToast('Cédula inválida (solo números)', 'error'); return; }
+    if (celular && !celularValido(celular)) { showToast('Celular inválido', 'error'); return; }
+    if (tarjeta.length < 3) { showToast('Ingrese el número de la tarjeta de propiedad', 'error'); return; }
+    if (propietario.length < 2) { showToast('Ingrese el propietario que aparece en la tarjeta', 'error'); return; }
+    var marcadas = [];
+    var faltan = false;
+    VERIFICACIONES_ACTA.forEach(function(v) {
+      var cb = document.querySelector('[data-verif="' + v.id + '"]');
+      if (cb && cb.checked) marcadas.push(v.texto);
+      else if (v.obligatoria) faltan = true;
+    });
+    if (faltan) { showToast('Faltan verificaciones obligatorias (*): no entregue el vehículo', 'error'); return; }
+    if (operario.length < 2) { showToast('Ingrese el nombre del operario', 'error'); return; }
+    try { localStorage.setItem('parqueadero_operario', operario); } catch (e) {}
+
+    var acta = {
+      fecha: new Date().toISOString(),
+      reclamante: { nombre: nombre, cedula: cedula, celular: celular },
+      calidad: document.getElementById('acta-calidad').value,
+      tarjeta: tarjeta,
+      propietario: propietario,
+      verificaciones: marcadas,
+      observaciones: val('acta-obs'),
+      operario: operario
+    };
+
+    guardandoActa = true;
+    siguienteConsecutivo(CONTADOR_ACTAS_ID, maxActaLocal()).catch(function(err) {
+      console.log('No se pudo obtener el consecutivo de actas:', err);
+      showToast('Sin conexión: número de acta asignado localmente, verifique', 'error');
+      return maxActaLocal() + 1;
+    }).then(function(n) {
+      acta.numero = n;
+      var cambios = { acta: acta, salida: acta.fecha };
+      registrosRef.doc(String(r.id)).update(cambios).catch(function(err) {
+        console.log('Error guardando acta:', err);
+        showToast('No se pudo guardar el acta en la nube', 'error');
+      });
+      r.acta = acta;
+      r.salida = acta.fecha;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(registrosCache)); } catch (e) {}
+      cerrarActa();
+      renderHistorial();
+      actualizarContadorActivos();
+      showToast('Acta ' + actaTexto(n) + ' guardada · salida de ' + r.placa);
+      imprimirActa(r);
+    }).finally(function() {
+      guardandoActa = false;
+    });
+  }
+
+  function generarActa(r) {
+    var a = r.acta;
+    var fi = new Date(r.fecha);
+    var fa = new Date(a.fecha);
+    var div = '<div class="receipt-divider"></div>';
+    return '<div class="receipt-header">' + esc(NEGOCIO.nombre) + '<br>' +
+      '<span style="font-size:0.75rem;font-weight:normal;">Acta de verificación por pérdida de ticket</span></div>' +
+      '<div class="receipt-ficha">ACTA ' + actaTexto(a.numero) + '</div>' +
+      lineaRecibo('Fecha:', fechaCorta(fa)) +
+      lineaRecibo('Hora salida:', formatHora(fa)) + div +
+      '<div class="receipt-cortesia">VEHÍCULO</div>' +
+      lineaRecibo('Placa:', r.placa) +
+      lineaRecibo('Tipo:', tipoLabel(r.tipo)) +
+      lineaRecibo('Ingreso:', nombreIngreso(r) + (esAliado(r) ? ' ' + fichaTexto(r.ficha) : '')) +
+      lineaRecibo('Entró:', fechaCorta(fi) + ' ' + formatHora(fi)) +
+      (r.ruta ? lineaRecibo('Empresa:', r.ruta) : '') + div +
+      '<div class="receipt-cortesia">QUIEN RECLAMA</div>' +
+      lineaRecibo('Nombre:', a.reclamante.nombre) +
+      lineaRecibo('Cédula:', a.reclamante.cedula) +
+      (a.reclamante.celular ? lineaRecibo('Celular:', a.reclamante.celular) : '') +
+      lineaRecibo('Calidad:', a.calidad) + div +
+      '<div class="receipt-cortesia">DOCUMENTOS VERIFICADOS</div>' +
+      lineaRecibo('Tarjeta prop.:', a.tarjeta) +
+      lineaRecibo('Propietario:', a.propietario) +
+      '<div class="acta-texto">' + a.verificaciones.map(function(v) { return '[X] ' + esc(v); }).join('<br>') + '</div>' +
+      (a.observaciones ? '<div class="acta-texto"><b>Observaciones:</b> ' + esc(a.observaciones) + '</div>' : '') + div +
+      '<div class="acta-texto">' + DECLARACION_ACTA + '</div>' +
+      '<div class="firma">Firma de quien reclama<br>C.C. ' + esc(a.reclamante.cedula) + '</div>' +
+      '<div class="huella">Huella</div>' +
+      '<div class="firma">Entregó: ' + esc(a.operario) + '</div>';
+  }
+
+  function imprimirActa(r) {
+    if (impresoraCfg.metodo !== 'sistema') { imprimirBytes(escposActa(r)); return; }
+    ultimoRegistro = r;
+    document.getElementById('receipt-preview').innerHTML = generarActa(r);
+    document.getElementById('form-card').style.display = 'none';
+    document.getElementById('success-card').style.display = 'block';
+    showSection('register', document.querySelectorAll('.tab')[0]);
+    setTimeout(function() { window.print(); }, 300);
+  }
+
+  // ===== Impresora (ventana del sistema, Bluetooth directo o RawBT) =====
+  var IMPRESORA_KEY = 'parqueadero_impresora';
+  var impresoraCfg = { metodo: 'sistema', sinTildes: false, papel: '58' };
+  try {
+    var cfgGuardada = JSON.parse(localStorage.getItem(IMPRESORA_KEY));
+    if (cfgGuardada && cfgGuardada.metodo) {
+      impresoraCfg = { metodo: cfgGuardada.metodo, sinTildes: !!cfgGuardada.sinTildes, papel: cfgGuardada.papel === '80' ? '80' : '58' };
+    }
+  } catch (e) {}
+
+  // Ancho del papel para la ventana de impresion (58 mm Jaltech / 80 mm Star A300E)
+  function aplicarPapel() {
+    document.documentElement.classList.toggle('papel-80', impresoraCfg.papel === '80');
+    var s = document.getElementById('estilo-papel');
+    if (!s) { s = document.createElement('style'); s.id = 'estilo-papel'; document.head.appendChild(s); }
+    s.textContent = '@page { size: ' + impresoraCfg.papel + 'mm auto; margin: 0; }';
+  }
+  aplicarPapel();
+
+  var bt = { device: null, car: null };
+  // Servicios BLE usados por impresoras termicas de 58 mm
+  var BT_SERVICIOS = [
+    '000018f0-0000-1000-8000-00805f9b34fb',
+    '0000ff00-0000-1000-8000-00805f9b34fb',
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fee7-0000-1000-8000-00805f9b34fb',
+    '0000ae30-0000-1000-8000-00805f9b34fb',
+    '0000ae00-0000-1000-8000-00805f9b34fb',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+    'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    '0000fff0-0000-1000-8000-00805f9b34fb'
+  ];
+
+  function btSoportado() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
+  function esAndroid() { return /Android/i.test(navigator.userAgent); }
+
+  function abrirImpresora() {
+    document.getElementById('imp-metodo').value = impresoraCfg.metodo;
+    document.getElementById('imp-sintildes').checked = impresoraCfg.sinTildes;
+    document.getElementById('imp-papel').value = impresoraCfg.papel;
+    actualizarEstadoImpresora();
+    document.getElementById('modal-impresora').classList.add('active');
+  }
+
+  function cerrarImpresora() { document.getElementById('modal-impresora').classList.remove('active'); }
+
+  function guardarCfgImpresora() {
+    impresoraCfg.metodo = document.getElementById('imp-metodo').value;
+    impresoraCfg.sinTildes = document.getElementById('imp-sintildes').checked;
+    impresoraCfg.papel = document.getElementById('imp-papel').value === '80' ? '80' : '58';
+    aplicarPapel();
+    try { localStorage.setItem(IMPRESORA_KEY, JSON.stringify(impresoraCfg)); } catch (e) {}
+    actualizarEstadoImpresora();
+  }
+
+  function actualizarEstadoImpresora() {
+    var el = document.getElementById('imp-estado');
+    var m = impresoraCfg.metodo;
+    document.getElementById('btn-conectar-bt').style.display = m === 'bluetooth' ? '' : 'none';
+    if (m === 'sistema') {
+      el.innerHTML = 'Se abre la ventana de impresión del navegador: elija la impresora térmica y papel de <b>' + impresoraCfg.papel + ' mm</b>.';
+    } else if (m === 'rawbt') {
+      el.innerHTML = esAndroid()
+        ? 'El ticket se envía a la app <b>RawBT</b>, que lo imprime por Bluetooth. La impresora debe estar emparejada en RawBT.'
+        : '⚠ RawBT solo funciona en celulares o tablets <b>Android</b>.';
+    } else if (!btSoportado()) {
+      el.innerHTML = '⚠ Este navegador no permite Bluetooth. Use <b>Chrome</b> en Android o PC, o elija RawBT.';
+    } else if (bt.device && bt.device.gatt.connected) {
+      el.innerHTML = '✔ Conectada a <b>' + esc(bt.device.name || 'impresora') + '</b>.';
+    } else {
+      el.innerHTML = 'Sin conectar. Toque <b>Conectar</b> y elija la impresora (si no, se le pedirá al imprimir).';
+    }
+  }
+
+  function elegirDispositivoBT() {
+    return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BT_SERVICIOS }).then(function(dev) {
+      bt.device = dev;
+      bt.car = null;
+      dev.addEventListener('gattserverdisconnected', function() { bt.car = null; actualizarEstadoImpresora(); });
+      return dev;
+    });
+  }
+
+  async function obtenerCanalBT() {
+    if (!bt.device) await elegirDispositivoBT();
+    if (bt.car && bt.device.gatt.connected) return bt.car;
+    var server = await bt.device.gatt.connect();
+    var servicios = await server.getPrimaryServices();
+    for (var i = 0; i < servicios.length; i++) {
+      var cars;
+      try { cars = await servicios[i].getCharacteristics(); } catch (e) { continue; }
+      for (var j = 0; j < cars.length; j++) {
+        if (cars[j].properties.writeWithoutResponse || cars[j].properties.write) { bt.car = cars[j]; return cars[j]; }
+      }
+    }
+    throw new Error('sin-canal');
+  }
+
+  function esperar(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
+
+  async function enviarBT(bytes) {
+    var c = await obtenerCanalBT();
+    var sinRespuesta = c.properties.writeWithoutResponse;
+    var tam = sinRespuesta ? 20 : 100;
+    for (var i = 0; i < bytes.length; i += tam) {
+      var parte = bytes.slice(i, i + tam);
+      if (sinRespuesta) {
+        await c.writeValueWithoutResponse(parte);
+        await esperar(8);
+      } else if (c.writeValueWithResponse) {
+        await c.writeValueWithResponse(parte);
+      } else {
+        await c.writeValue(parte);
+      }
+    }
+  }
+
+  function errorBT(err) {
+    console.log('Bluetooth:', err);
+    if (err && err.name === 'NotFoundError') { showToast('No se eligió ninguna impresora', 'error'); return; }
+    if (err && err.message === 'sin-canal') { showToast('Esa impresora no acepta Bluetooth directo: use la app RawBT', 'error'); return; }
+    bt.car = null;
+    showToast('No se pudo imprimir: encienda la impresora y vuelva a intentar', 'error');
+  }
+
+  function conectarImpresora() {
+    if (!btSoportado()) { showToast('Este navegador no permite Bluetooth', 'error'); return; }
+    elegirDispositivoBT().then(obtenerCanalBT).then(function() {
+      showToast('Impresora conectada: ' + (bt.device.name || ''));
+      actualizarEstadoImpresora();
+    }).catch(errorBT);
+  }
+
+  function enviarRawBT(bytes) {
+    if (!esAndroid()) { showToast('RawBT solo funciona en Android', 'error'); return; }
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    location.href = 'intent:base64,' + btoa(bin) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  }
+
+  function imprimirBytes(bytes) {
+    if (impresoraCfg.metodo === 'rawbt') { enviarRawBT(bytes); return; }
+    if (!btSoportado()) { showToast('Este navegador no permite Bluetooth: use Chrome o elija RawBT', 'error'); return; }
+    showToast('Imprimiendo...');
+    enviarBT(bytes).then(function() {
+      showToast('Ticket enviado a la impresora');
+      actualizarEstadoImpresora();
+    }).catch(errorBT);
+  }
+
+  function imprimirPrueba() {
+    if (impresoraCfg.metodo === 'sistema') { showToast('Con la ventana de impresión use el botón Imprimir del recibo'); return; }
+    var t = new Ticket();
+    t.centro().negrita(true).tam(2, 2).linea('PRUEBA').tam(1, 1).linea('Impresora 58 mm').negrita(false)
+      .linea('áéíóú ñ Ñ N° ¿?').sep()
+      .linea('Si las tildes salen raras,').linea('marque "Quitar tildes".').sep();
+    imprimirBytes(t.fin());
+  }
+
+  // ===== Ticket ESC/POS (texto para impresoras termicas de 58 mm, 32 columnas) =====
+  var ANCHO_TICKET = 32;
+  var CP850 = { 'á': 0xA0, 'é': 0x82, 'í': 0xA1, 'ó': 0xA2, 'ú': 0xA3, 'ñ': 0xA4, 'Ñ': 0xA5, 'Á': 0xB5, 'É': 0x90,
+                'Í': 0xD6, 'Ó': 0xE0, 'Ú': 0xE9, 'ü': 0x81, 'Ü': 0x9A, '°': 0xF8, '¿': 0xA8, '¡': 0xAD, '·': 0xFA };
+
+  function envolver(s, ancho) {
+    var palabras = String(s).split(/\s+/).filter(Boolean);
+    var lineas = [];
+    var cur = '';
+    palabras.forEach(function(w) {
+      while (w.length > ancho) {
+        if (cur) { lineas.push(cur); cur = ''; }
+        lineas.push(w.slice(0, ancho));
+        w = w.slice(ancho);
+      }
+      if (!w) return;
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= ancho) cur += ' ' + w;
+      else { lineas.push(cur); cur = w; }
+    });
+    if (cur) lineas.push(cur);
+    return lineas;
+  }
+
+  function Ticket() {
+    // 58 mm = 32 columnas; 80 mm (Star A300E) = 48 columnas
+    ANCHO_TICKET = impresoraCfg.papel === '80' ? 48 : 32;
+    this.b = [0x1B, 0x40, 0x1B, 0x74, 0x02]; // iniciar + pagina de codigos PC850
+  }
+  Ticket.prototype.cmd = function(arr) { for (var i = 0; i < arr.length; i++) this.b.push(arr[i]); return this; };
+  Ticket.prototype.texto = function(s) {
+    s = String(s == null ? '' : s).replace(/★/g, '*').replace(/✔/g, 'X').replace(/[–—]/g, '-');
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      var code = s.charCodeAt(i);
+      if (code < 128) { this.b.push(code); continue; }
+      if (!impresoraCfg.sinTildes && CP850[ch]) { this.b.push(CP850[ch]); continue; }
+      var base = ch === '°' ? 'o' : ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      this.b.push(base.length === 1 && base.charCodeAt(0) < 128 ? base.charCodeAt(0) : 0x3F);
+    }
+    return this;
+  };
+  Ticket.prototype.linea = function(s) { return this.texto(s).cmd([0x0A]); };
+  Ticket.prototype.centro = function() { return this.cmd([0x1B, 0x61, 0x01]); };
+  Ticket.prototype.izq = function() { return this.cmd([0x1B, 0x61, 0x00]); };
+  Ticket.prototype.negrita = function(on) { return this.cmd([0x1B, 0x45, on ? 1 : 0]); };
+  Ticket.prototype.tam = function(w, h) { return this.cmd([0x1D, 0x21, ((w - 1) << 4) | (h - 1)]); };
+  Ticket.prototype.invertido = function(on) { return this.cmd([0x1D, 0x42, on ? 1 : 0]); };
+  Ticket.prototype.sep = function() { return this.linea(new Array(ANCHO_TICKET + 1).join('-')); };
+  Ticket.prototype.parrafo = function(s) {
+    var self = this;
+    envolver(s, ANCHO_TICKET).forEach(function(l) { self.linea(l); });
+    return this;
+  };
+  Ticket.prototype.par = function(label, valor) {
+    var v = String(valor == null ? '' : valor);
+    if (label.length + 1 + v.length <= ANCHO_TICKET) {
+      return this.linea(label + new Array(ANCHO_TICKET - label.length - v.length + 1).join(' ') + v);
+    }
+    this.linea(label);
+    var self = this;
+    envolver(v, ANCHO_TICKET - 2).forEach(function(l) { self.linea('  ' + l); });
+    return this;
+  };
+  Ticket.prototype.banda = function(s) {
+    var pad = Math.max(0, ANCHO_TICKET - s.length);
+    var txt = new Array(Math.floor(pad / 2) + 1).join(' ') + s + new Array(Math.ceil(pad / 2) + 1).join(' ');
+    return this.invertido(true).negrita(true).linea(txt).negrita(false).invertido(false);
+  };
+  Ticket.prototype.fin = function() { this.cmd([0x1B, 0x64, 0x04]); return new Uint8Array(this.b); };
+
+  function escposRecibo(r) {
+    var t = new Ticket();
+    var ing = ingresoDe(r);
+    var info = INGRESOS[ing] || INGRESOS.Normal;
+    var f = new Date(r.fecha);
+    t.centro().negrita(true).tam(2, 2).linea(NEGOCIO.nombre.slice(0, 16)).tam(1, 1).linea(info.titulo).negrita(false);
+    if (ing === 'Aliado') {
+      t.linea('').banda('* RUTA NAVIDEÑA *').banda('ALIANZA - SIN COBRO')
+        .negrita(true).tam(2, 2).linea('FICHA ' + fichaTexto(r.ficha)).tam(1, 1).negrita(false).izq();
+      if (r.rutaNavidena) t.par('Ruta:', r.rutaNavidena);
+      if (r.ruta) t.par('Empresa:', r.ruta);
+      if (r.busNumero) t.par('Bus N°:', r.busNumero);
+      if (r.coordinador) t.par('Coordinador:', r.coordinador);
+      t.negrita(true).par('Control:', codigoControl(r)).negrita(false).sep();
+    } else if (info.leyenda) {
+      t.negrita(true).linea(info.leyenda).negrita(false).izq().sep();
+    } else {
+      t.izq().sep();
+    }
+    t.par('Fecha:', fechaCorta(f)).par('Hora de ingreso:', formatHora(f)).sep();
+    if (r.nombre) t.par(ing === 'Aliado' ? 'Conductor:' : 'Nombre:', r.nombre);
+    if (r.cedula) t.par('Cédula:', r.cedula);
+    if (r.celular) t.par('Celular:', r.celular);
+    t.negrita(true).par('Placa:', r.placa).negrita(false).par('Vehículo:', tipoLabel(r.tipo));
+    if (r.escarapela) t.par('Escarapela:', r.escarapela);
+    var valor = textoValor(r);
+    if (valor) t.centro().negrita(true).tam(2, 2).linea(valor).tam(1, 1).linea('TARIFA PLENA').negrita(false).izq();
+    t.sep().centro().negrita(true).linea('TÉRMINOS Y CONDICIONES').negrita(false).izq();
+    terminosPara(r).forEach(function(x, i) { t.parrafo((i + 1) + '. ' + x); });
+    avisosLegales().forEach(function(x) { t.linea('').parrafo(x); });
+    if (r.consentimiento) t.linea('').parrafo('X El usuario fue informado y aceptó estos términos y el tratamiento de sus datos.');
+    t.linea('').parrafo('Texto completo: ' + urlTerminos());
+    if (ing === 'Aliado') t.linea('').centro().banda('* RUTA NAVIDEÑA *').negrita(true).linea('FICHA ' + fichaTexto(r.ficha) + '  ' + codigoControl(r)).negrita(false);
+    return t.fin();
+  }
+
+  function escposActa(r) {
+    var a = r.acta;
+    var fi = new Date(r.fecha);
+    var fa = new Date(a.fecha);
+    var t = new Ticket();
+    t.centro().negrita(true).tam(2, 2).linea(NEGOCIO.nombre.slice(0, 16)).tam(1, 1)
+      .linea('ACTA DE VERIFICACIÓN').linea('POR PÉRDIDA DE TICKET').tam(2, 2).linea(actaTexto(a.numero)).tam(1, 1).negrita(false).izq()
+      .par('Fecha:', fechaCorta(fa)).par('Hora salida:', formatHora(fa)).sep()
+      .negrita(true).linea('VEHÍCULO').negrita(false)
+      .par('Placa:', r.placa).par('Tipo:', tipoLabel(r.tipo))
+      .par('Ingreso:', nombreIngreso(r) + (esAliado(r) ? ' ' + fichaTexto(r.ficha) : ''))
+      .par('Entró:', fechaCorta(fi) + ' ' + formatHora(fi));
+    if (r.ruta) t.par('Empresa:', r.ruta);
+    t.sep().negrita(true).linea('QUIEN RECLAMA').negrita(false)
+      .par('Nombre:', a.reclamante.nombre).par('Cédula:', a.reclamante.cedula);
+    if (a.reclamante.celular) t.par('Celular:', a.reclamante.celular);
+    t.par('Calidad:', a.calidad).sep()
+      .negrita(true).linea('DOCUMENTOS VERIFICADOS').negrita(false)
+      .par('Tarjeta prop.:', a.tarjeta).par('Propietario:', a.propietario);
+    a.verificaciones.forEach(function(v) { t.parrafo('[X] ' + v); });
+    if (a.observaciones) t.parrafo('Observaciones: ' + a.observaciones);
+    t.sep().parrafo(DECLARACION_ACTA)
+      .linea('').linea('').linea('').linea('________________________________')
+      .linea('Firma de quien reclama').linea('C.C. ' + a.reclamante.cedula)
+      .linea('').linea('Huella:').linea('').linea('').linea('').linea('')
+      .linea('________________________________')
+      .linea('Entregó: ' + a.operario);
+    return t.fin();
+  }
+
+  // Lista de rutas en el formulario
+  document.getElementById('ruta-navidena').innerHTML = '<option value="">Seleccione la ruta</option>' +
+    RUTAS_NAVIDENAS.map(function(r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+
+  ['modal-acta', 'modal-impresora'].forEach(function(id) {
+    document.getElementById(id).addEventListener('click', function(e) {
+      if (e.target === this) this.classList.remove('active');
+    });
+  });
+
   // Estado inicial del formulario (tarifa del vehiculo seleccionado)
   actualizarOpcionAliado();
 
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') cerrarModal();
+    if (e.key === 'Escape') { cerrarModal(); cerrarActa(); cerrarImpresora(); }
   });
 </script>
 
