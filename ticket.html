@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Ticket del Parqueadero</title>
+  <style>
+    :root { --bg: #eef2f7; --card: #fff; --text: #222; --muted: #666; --ok: #2e7d32; --warn: #e65100; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
+    .ticket { max-width: 380px; margin: 0 auto; background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.1); }
+    .cab { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; text-align: center; padding: 16px; }
+    .cab h1 { font-size: 1.3rem; letter-spacing: 2px; }
+    .cab p { font-size: .8rem; opacity: .85; margin-top: 2px; }
+    .ruta { background: #000; color: #fff; text-align: center; font-weight: 800; letter-spacing: 1px; padding: 8px; }
+    .cuerpo { padding: 18px; text-align: center; }
+    .estado { border-radius: 12px; padding: 10px; font-weight: 700; font-size: .95rem; margin-bottom: 14px; }
+    .estado.adentro { background: #e8f5e9; color: var(--ok); }
+    .estado.salio { background: #eceff1; color: #546e7a; }
+    .placa { display: inline-block; font-size: 2rem; font-weight: 800; letter-spacing: 3px; border: 3px solid #222; border-radius: 10px; padding: 4px 16px; background: #ffd600; color: #111; }
+    .tipo { color: var(--muted); margin-top: 6px; font-weight: 600; }
+    .qr { width: 220px; margin: 16px auto 6px; }
+    .qr svg { width: 100%; height: auto; display: block; }
+    .codigo { font-family: 'Courier New', monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 3px; }
+    .codigo-lbl { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .datos { text-align: left; margin-top: 16px; border-top: 1px dashed #ccc; padding-top: 12px; }
+    .datos div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: .9rem; }
+    .datos span:first-child { color: var(--muted); }
+    .datos span:last-child { font-weight: 600; text-align: right; }
+    .valor { font-size: 1.4rem; font-weight: 800; margin-top: 12px; }
+    .nota { font-size: .78rem; color: var(--muted); line-height: 1.45; margin-top: 14px; text-align: left; }
+    .nota a { color: #667eea; }
+    .error { max-width: 380px; margin: 40px auto; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div id="app" class="error">Cargando ticket…</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+  firebase.initializeApp({
+    apiKey: "AIzaSyAye01eZwHsSSOAXNmbZaTO4qrOr_-XEKQ",
+    authDomain: "parqueadero-95546.firebaseapp.com",
+    projectId: "parqueadero-95546",
+    storageBucket: "parqueadero-95546.firebasestorage.app",
+    messagingSenderId: "807435779538",
+    appId: "1:807435779538:web:dada3be9e1b46b12d9dc0b"
+  });
+
+  var app = document.getElementById('app');
+  var id = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_-]/g, '');
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function pesos(n) { return '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function hora(d) {
+    var h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+    return (h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM');
+  }
+  function fecha(d) { return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+  // Mismo codigo de control que imprime el sistema
+  function codigoControl(rid) {
+    var c = String(rid).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-6).padStart(6, '0');
+    return c.slice(0, 3) + '-' + c.slice(3);
+  }
+  var NOMBRES = { Normal: 'Tarifa plena', Cortesia: 'Cortesía', Stand: 'Stand', Aliado: 'Ruta Navideña' };
+  var TIPOS = { Carro: 'Carro', Moto: 'Moto', Bus: 'Bus', Camion: 'Camión' };
+
+  function pintar(r) {
+    var ing = r.ingreso || 'Normal';
+    var f = new Date(r.fecha);
+    var qr = qrcode(0, 'M');
+    qr.addData(location.origin + location.pathname + '?t=' + id);
+    qr.make();
+    var valor = ing === 'Normal'
+      ? (typeof r.valor === 'number' ? pesos(r.valor) : 'Tarifa por confirmar')
+      : 'Sin cobro · ' + NOMBRES[ing];
+    var estado = r.salida
+      ? '<div class="estado salio">Salida registrada ' + fecha(new Date(r.salida)) + ' ' + hora(new Date(r.salida)) + ' · ticket ya usado</div>'
+      : '<div class="estado adentro">✔ Ticket válido · presente este código a la salida</div>';
+    var primerNombre = (r.nombre || '').split(' ')[0];
+    app.className = 'ticket';
+    app.innerHTML =
+      '<div class="cab"><h1>PARQUEADERO</h1><p>Ticket digital de ingreso</p></div>' +
+      (ing === 'Aliado' ? '<div class="ruta">★ RUTA NAVIDEÑA · FICHA N° ' + String(r.ficha || '').padStart(3, '0') + ' ★</div>' : '') +
+      '<div class="cuerpo">' + estado +
+      '<div class="placa">' + esc(r.placa) + '</div>' +
+      '<div class="tipo">' + esc(TIPOS[r.tipo] || r.tipo) + '</div>' +
+      '<div class="qr">' + qr.createSvgTag(6, 2) + '</div>' +
+      '<div class="codigo-lbl">Código del ticket</div>' +
+      '<div class="codigo">' + codigoControl(id) + '</div>' +
+      '<div class="valor">' + esc(valor) + '</div>' +
+      '<div class="datos">' +
+        '<div><span>Ingreso</span><span>' + fecha(f) + ' ' + hora(f) + '</span></div>' +
+        (primerNombre ? '<div><span>A nombre de</span><span>' + esc(primerNombre) + '</span></div>' : '') +
+        (r.rutaNavidena ? '<div><span>Ruta</span><span>' + esc(r.rutaNavidena) + '</span></div>' : '') +
+        (r.ruta && ing === 'Aliado' ? '<div><span>Empresa</span><span>' + esc(r.ruta) + '</span></div>' : '') +
+      '</div>' +
+      '<p class="nota">Este ticket es necesario para retirar el vehículo. No lo comparta. Si lo pierde, el vehículo solo se entrega con acta de verificación, presentando la tarjeta de propiedad y el documento de identidad. El vehículo debe retirarse antes de la medianoche del mismo día. Este parqueadero es videovigilado. <a href="terminos.html">Términos y tratamiento de datos</a>.</p>' +
+      '</div>';
+  }
+
+  if (!id) {
+    app.textContent = 'Enlace de ticket inválido.';
+  } else {
+    firebase.firestore().collection('registros').doc(id).onSnapshot(function(doc) {
+      if (!doc.exists) { app.className = 'error'; app.textContent = 'No se encontró este ticket. Si acaba de ingresar, espere unos segundos y recargue.'; return; }
+      pintar(doc.data());
+    }, function() {
+      app.className = 'error';
+      app.textContent = 'No se pudo cargar el ticket. Revise su conexión a internet.';
+    });
+  }
+</script>
+</body>
+</html>

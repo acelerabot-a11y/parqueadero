@@ -1242,8 +1242,9 @@
 
       <div class="receipt-preview" id="receipt-preview"></div>
 
-      <button class="btn btn-primary no-print" onclick="imprimirRecibo()" style="margin-top: 16px;">Imprimir Recibo</button>
-      <button class="btn btn-whatsapp no-print" onclick="compartirWhatsApp()">Compartir por WhatsApp</button>
+      <div id="wa-estado" class="no-print" style="display:none; margin-top:14px; padding:10px 12px; border-radius:10px; font-weight:600; font-size:.9rem; text-align:center;"></div>
+      <button class="btn btn-whatsapp no-print" id="btn-wa-manual" onclick="compartirWhatsApp()" style="margin-top: 16px;">&#x1f4f2; Enviar ticket por WhatsApp</button>
+      <button class="btn btn-secondary no-print" onclick="imprimirRecibo()">&#x1f5a8; Imprimir (si hay impresora)</button>
       <button class="btn btn-secondary no-print" onclick="nuevoRegistro()">Nuevo Registro</button>
     </div>
   </div>
@@ -1286,6 +1287,17 @@
     <div class="card" id="card-fichas" style="display:none;">
       <h2>Fichas de Alianza por Devolver</h2>
       <div id="fichas-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Salida con ticket</h2>
+      <div class="search-bar">
+        <span class="search-icon-left">&#x1f511;</span>
+        <input type="text" id="salida-codigo" placeholder="Código del ticket (ej: 8K2-P9X) o placa" autocomplete="off"
+               onkeydown="if (event.key === 'Enter') buscarTicket()">
+      </div>
+      <button class="btn btn-primary" onclick="buscarTicket()">Buscar ticket</button>
+      <button class="btn btn-secondary" onclick="abrirEscaner()">&#x1f4f7; Escanear QR del ticket</button>
     </div>
 
     <div class="card">
@@ -1360,9 +1372,21 @@
 <div class="modal-overlay" id="modal-receipt">
   <div class="modal">
     <div class="receipt-preview" id="modal-receipt-content"></div>
-    <button class="btn btn-primary" onclick="imprimirReciboModal()" style="margin-top:16px;">Imprimir</button>
+    <button class="btn btn-primary" id="btn-salida-modal" onclick="salidaDesdeModal()" style="margin-top:16px;">&#x2714; Dar salida</button>
+    <button class="btn btn-whatsapp" onclick="reenviarWhatsAppModal()">&#x1f4f2; Enviar ticket por WhatsApp</button>
+    <button class="btn btn-secondary" onclick="imprimirReciboModal()">Imprimir</button>
     <button class="btn btn-secondary" id="btn-acta" onclick="abrirActa()">Ticket perdido · Acta de verificación</button>
     <button class="btn btn-secondary" onclick="cerrarModal()">Cerrar</button>
+  </div>
+</div>
+
+<!-- Modal escaner QR -->
+<div class="modal-overlay" id="modal-escaner">
+  <div class="modal">
+    <h3>&#x1f4f7; Escanear ticket</h3>
+    <video id="escaner-video" playsinline muted style="width:100%;border-radius:12px;background:#000;"></video>
+    <p class="ayuda-impresora">Apunte la cámara al código QR del ticket que muestra el cliente en su celular.</p>
+    <button class="btn btn-secondary" onclick="cerrarEscaner()">Cancelar</button>
   </div>
 </div>
 
@@ -1978,6 +2002,14 @@
     ];
   }
 
+  // Direccion publica del sistema (para los enlaces que van por WhatsApp)
+  function urlBase() {
+    if (location.protocol === 'file:') return 'https://parqueadero-gamma.vercel.app/';
+    return location.origin + location.pathname.replace(/[^\/]*$/, '');
+  }
+
+  function urlTicket(r) { return urlBase() + 'ticket.html?t=' + encodeURIComponent(r.id); }
+
   function urlTerminos() {
     var base = (location.protocol === 'file:' ? '' : location.host + location.pathname.replace(/[^\/]*$/, ''));
     return base ? base + 'terminos.html' : 'terminos.html';
@@ -2037,6 +2069,7 @@
       (registro.cedula ? lineaRecibo('Cédula:', registro.cedula) : '') +
       (registro.celular ? lineaRecibo('Celular:', registro.celular) : '') +
       lineaRecibo('Placa:', registro.placa) +
+      (ing !== 'Aliado' ? lineaRecibo('Código ticket:', codigoControl(registro)) : '') +
       (registro.ingreso ? lineaRecibo('Vehículo:', tipoLabel(registro.tipo)) : '') +
       (registro.escarapela ? lineaRecibo('Escarapela:', registro.escarapela) : '') +
       (valor ? '<div class="receipt-ficha">VALOR: ' + esc(valor) + '</div>' +
@@ -2142,8 +2175,12 @@
     var placa = registro.placa;
 
     // Guardar en Firebase (el listener onSnapshot actualiza el cache automaticamente)
-    registrosRef.doc(registro.id).set(registro).catch(function(err) {
+    estadoWA(registro.celular ? 'enviando' : 'sin-celular', registro);
+    registrosRef.doc(registro.id).set(registro).then(function() {
+      if (registro.celular) enviarTicketAuto(registro);
+    }).catch(function(err) {
       console.log('Sin conexion, guardando local:', err);
+      if (registro.celular) estadoWA('error', registro, 'Sin conexión a internet');
       // Guardar como pendiente para sincronizar despues
       var pendientes = [];
       try { pendientes = JSON.parse(localStorage.getItem('parqueadero_pendientes')) || []; } catch(e) {}
@@ -2174,6 +2211,43 @@
     actualizarContadorActivos();
   }
 
+  // Envio automatico del ticket por la API de WhatsApp (funcion /api/enviar-ticket en Vercel)
+  function estadoWA(estado, r, detalle) {
+    var el = document.getElementById('wa-estado');
+    var btn = document.getElementById('btn-wa-manual');
+    if (!el) return;
+    if (ultimoRegistro && r && ultimoRegistro.id !== r.id && estado !== 'enviando') return;
+    var estilos = {
+      enviando: ['#fff8e1', '#8d6e00', '⏳ Enviando ticket por WhatsApp al ' + (r && r.celular) + '…'],
+      enviado: ['#e8f5e9', '#2e7d32', '✅ Ticket enviado por WhatsApp al ' + (r && r.celular)],
+      error: ['#ffebee', '#c62828', '⚠ No se pudo enviar automáticamente' + (detalle ? ' (' + detalle + ')' : '') + '. Use el botón verde.'],
+      'sin-celular': null
+    };
+    var s = estilos[estado];
+    if (!s) { el.style.display = 'none'; if (btn) btn.innerHTML = '&#x1f4f2; Enviar ticket por WhatsApp'; return; }
+    el.style.display = 'block';
+    el.style.background = s[0];
+    el.style.color = s[1];
+    el.textContent = s[2];
+    if (btn) btn.innerHTML = estado === 'enviado' ? '&#x1f4f2; Reenviar por WhatsApp (manual)' : '&#x1f4f2; Enviar ticket por WhatsApp';
+  }
+
+  function enviarTicketAuto(r) {
+    if (location.protocol === 'file:') { estadoWA('error', r, 'abra la app desde internet'); return; }
+    fetch('/api/enviar-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: r.id })
+    }).then(function(resp) {
+      return resp.json().catch(function() { return { ok: false, error: 'HTTP ' + resp.status }; });
+    }).then(function(d) {
+      if (d && d.ok) estadoWA('enviado', r);
+      else estadoWA('error', r, d && d.error);
+    }).catch(function() {
+      estadoWA('error', r, 'sin conexión con el servidor');
+    });
+  }
+
   function imprimirRecibo() {
     if (impresoraCfg.metodo === 'sistema' || !ultimoRegistro) { window.print(); return; }
     imprimirBytes(escposRecibo(ultimoRegistro));
@@ -2183,32 +2257,31 @@
     if (!ultimoRegistro) { showToast('No hay recibo para compartir', 'error'); return; }
     var r = ultimoRegistro;
     var fecha = new Date(r.fecha);
-    if (!r.celular) { showToast('Este registro no tiene celular', 'error'); return; }
+    var numero = r.celular;
+    if (!numero) {
+      numero = (prompt('Este registro no tiene celular. ¿A qué celular envío el ticket?') || '').trim();
+      if (!numero) return;
+      if (!celularValido(numero)) { showToast('Celular inválido', 'error'); return; }
+    }
     var ing = ingresoDe(r);
     var info = INGRESOS[ing] || INGRESOS.Normal;
     var valor = textoValor(r);
-    var msg = '*PARQUEADERO - ' + info.titulo + '*\n\n' +
-      (ing === 'Aliado' ? '*★ RUTA NAVIDEÑA ★*\n*FICHA ' + fichaTexto(r.ficha) + '*\n' : '') +
-      (info.leyenda ? info.leyenda + '\n' : '') +
-      (r.rutaNavidena && ing === 'Aliado' ? 'Ruta: ' + r.rutaNavidena + '\n' : '') +
-      (r.ruta && ing === 'Aliado' ? 'Empresa: ' + r.ruta + '\n' : '') +
-      (r.busNumero && ing === 'Aliado' ? 'Bus N°: ' + r.busNumero + '\n' : '') +
-      (ing === 'Aliado' ? 'Control: ' + codigoControl(r) + '\n' : '') +
-      (info.leyenda || ing === 'Aliado' ? '\n' : '') +
-      'Fecha: ' + formatFecha(fecha) + '\n' +
-      'Hora de Ingreso: ' + formatHora(fecha) + '\n\n' +
-      (r.nombre ? (ing === 'Aliado' ? 'Conductor: ' : 'Nombre: ') + r.nombre + '\n' : '') +
-      (r.cedula ? 'Cédula: ' + r.cedula + '\n' : '') +
-      'Celular: ' + r.celular + '\n' +
-      'Placa: ' + r.placa + '\n' +
-      'Vehículo: ' + tipoLabel(r.tipo) + '\n' +
-      (r.escarapela ? 'Escarapela: ' + r.escarapela + '\n' : '') +
-      (valor ? '*Valor: ' + valor + '* (tarifa plena)\n' : '') + '\n' +
-      '--- TÉRMINOS Y CONDICIONES ---\n' +
-      terminosPara(r).map(function(t, i) { return (i + 1) + '. ' + t; }).join('\n') + '\n\n' +
-      avisosLegales().join('\n\n') + '\n\nTexto completo: ' + urlTerminos();
+    var msg = '*PARQUEADERO · TICKET DE INGRESO*\n\n' +
+      (ing === 'Aliado' ? '*★ RUTA NAVIDEÑA · FICHA ' + fichaTexto(r.ficha) + ' ★*\n' : '') +
+      '🚗 Placa: *' + r.placa + '* (' + tipoLabel(r.tipo) + ')\n' +
+      '🕒 Ingreso: ' + formatFecha(fecha) + ', ' + formatHora(fecha) + '\n' +
+      (valor ? '💵 Valor: *' + valor + '* (tarifa plena)\n' : '') +
+      (info.leyenda ? '🎟️ ' + info.leyenda + '\n' : '') +
+      (r.rutaNavidena && ing === 'Aliado' ? '🚌 ' + r.rutaNavidena + (r.ruta ? ' · ' + r.ruta : '') + '\n' : '') +
+      '\n🔑 Código del ticket: *' + codigoControl(r) + '*\n' +
+      '📲 Su ticket digital (muéstrelo a la salida):\n' + urlTicket(r) + '\n\n' +
+      '⚠️ Este ticket es necesario para retirar el vehículo. No lo comparta. ' +
+      'Retire el vehículo antes de la medianoche (11:59 P.M.). ' +
+      'Si lo pierde, se entrega solo con acta de verificación (tarjeta de propiedad y cédula).\n\n' +
+      'Zona videovigilada. Al registrar su ingreso aceptó los términos y el tratamiento de sus datos (Ley 1581 de 2012): ' +
+      urlBase() + 'terminos.html';
 
-    var celular = String(r.celular).replace(/[^0-9]/g, '');
+    var celular = String(numero).replace(/[^0-9]/g, '');
     if (celular.length === 10) celular = '57' + celular;
     var celularWA = celular;
     var url = 'https://wa.me/' + celularWA + '?text=' + encodeURIComponent(msg);
@@ -2222,6 +2295,7 @@
 
   function nuevoRegistro() {
     document.getElementById('form-card').style.display = 'block';
+    estadoWA('sin-celular');
     document.getElementById('success-card').style.display = 'none';
     var campos = ['placa', 'nombre', 'celular'];
     for (var i = 0; i < campos.length; i++) {
@@ -2298,7 +2372,7 @@
                (r.ruta && r.ruta.toUpperCase().indexOf(busqueda) !== -1) ||
                (r.rutaNavidena && r.rutaNavidena.toUpperCase().indexOf(busqueda) !== -1) ||
                (r.coordinador && r.coordinador.toUpperCase().indexOf(busqueda) !== -1) ||
-               (esAliado(r) && codigoControl(r).replace('-', '') === busqueda.replace(/[\s-]/g, '')) ||
+               (normCodigo(codigoControl(r)) === normCodigo(busqueda)) ||
                (r.cedula && r.cedula.indexOf(busqueda) !== -1) ||
                (r.escarapela && r.escarapela.toUpperCase().indexOf(busqueda) !== -1) ||
                (r.ficha && String(r.ficha) === busqueda.replace(/^0+/, ''));
@@ -2368,6 +2442,9 @@
     if (!registro) return;
     registroModal = registro;
     document.getElementById('modal-receipt-content').innerHTML = generarRecibo(registro);
+    var btnSalida = document.getElementById('btn-salida-modal');
+    btnSalida.style.display = registro.salida ? 'none' : '';
+    btnSalida.textContent = esAliado(registro) ? '✔ Devolver ficha y dar salida' : '✔ Dar salida';
     document.getElementById('btn-acta').textContent = registro.acta
       ? 'Reimprimir acta N° ' + String(registro.acta.numero).padStart(3, '0')
       : 'Ticket perdido · Acta de verificación';
@@ -2382,6 +2459,7 @@
     document.getElementById('receipt-preview').innerHTML = generarRecibo(registroModal);
     document.getElementById('form-card').style.display = 'none';
     document.getElementById('success-card').style.display = 'block';
+    estadoWA('sin-celular');
     cerrarModal();
     showSection('register', document.querySelectorAll('.tab')[0]);
     setTimeout(function() { window.print(); }, 300);
@@ -2617,6 +2695,111 @@
     if (e.target === this) cerrarModal();
   });
 
+  // ===== Salida con ticket digital (codigo, placa o QR) =====
+  // O y 0, I/L y 1 cuentan igual (se confunden al leer el codigo)
+  function normCodigo(s) {
+    return String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  }
+
+  function buscarTicket(texto) {
+    var input = document.getElementById('salida-codigo');
+    var v = String(texto != null ? texto : input.value).trim();
+    if (!v) { showToast('Escriba el código del ticket o la placa', 'error'); return; }
+    var regs = getRegistros();
+    var r = null;
+    var m = v.match(/[?&]t=([A-Za-z0-9_-]+)/);
+    if (m) r = regs.find(function(x) { return x.id === m[1]; }) || null;
+    if (!r && m) { showToast('Ticket no encontrado en este dispositivo: espere a que sincronice', 'error'); return; }
+    if (!r) {
+      var code = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      var porCodigo = regs.filter(function(x) { return normCodigo(codigoControl(x)) === normCodigo(code); });
+      var porPlaca = regs.filter(function(x) { return String(x.placa).replace(/\s/g, '').toUpperCase() === code; });
+      var cands = porCodigo.length ? porCodigo : porPlaca;
+      var adentro = cands.filter(function(x) { return !x.salida; });
+      r = adentro[0] || cands[0] || null;
+      if (r && !porCodigo.length) showToast('Encontrado por PLACA: pida el ticket al cliente antes de entregar', 'error');
+    }
+    if (!r) { showToast('No se encontró ese ticket', 'error'); return; }
+    input.value = '';
+    verRecibo(r.id);
+    if (r.salida) showToast('⚠ Este ticket YA se usó: salió a las ' + formatHora(new Date(r.salida)), 'error');
+  }
+
+  function salidaDesdeModal() {
+    var r = registroModal;
+    if (!r) return;
+    cerrarModal();
+    if (esAliado(r) && !r.fichaDevuelta) devolverFicha(r.id);
+    else darSalida(r.id);
+  }
+
+  function reenviarWhatsAppModal() {
+    if (!registroModal) return;
+    ultimoRegistro = registroModal;
+    compartirWhatsApp();
+  }
+
+  var escaner = { stream: null, timer: null };
+
+  function cargarJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise(function(ok, fallo) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      s.onload = ok; s.onerror = fallo;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function abrirEscaner() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Este navegador no permite la cámara: escriba el código', 'error'); return;
+    }
+    try {
+      var detector = null;
+      if ('BarcodeDetector' in window) {
+        try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+      }
+      if (!detector) await cargarJsQR();
+      escaner.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      var video = document.getElementById('escaner-video');
+      video.srcObject = escaner.stream;
+      await video.play();
+      document.getElementById('modal-escaner').classList.add('active');
+      var canvas = document.createElement('canvas');
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      escaner.timer = setInterval(async function() {
+        if (!video.videoWidth) return;
+        var texto = null;
+        try {
+          if (detector) {
+            var cods = await detector.detect(video);
+            if (cods.length) texto = cods[0].rawValue;
+          } else {
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var res = window.jsQR(img.data, img.width, img.height);
+            if (res) texto = res.data;
+          }
+        } catch (e) {}
+        if (texto && escaner.timer) { cerrarEscaner(); buscarTicket(texto); }
+      }, 300);
+    } catch (e) {
+      console.log('Escaner:', e);
+      cerrarEscaner();
+      showToast('No se pudo abrir la cámara: escriba el código del ticket', 'error');
+    }
+  }
+
+  function cerrarEscaner() {
+    clearInterval(escaner.timer);
+    escaner.timer = null;
+    if (escaner.stream) escaner.stream.getTracks().forEach(function(t) { t.stop(); });
+    escaner.stream = null;
+    document.getElementById('modal-escaner').classList.remove('active');
+  }
+
   function fechaCorta(d) {
     return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
   }
@@ -2776,6 +2959,7 @@
     document.getElementById('receipt-preview').innerHTML = generarActa(r);
     document.getElementById('form-card').style.display = 'none';
     document.getElementById('success-card').style.display = 'block';
+    estadoWA('sin-celular');
     showSection('register', document.querySelectorAll('.tab')[0]);
     setTimeout(function() { window.print(); }, 300);
   }
@@ -3090,7 +3274,7 @@
   actualizarOpcionAliado();
 
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') { cerrarModal(); cerrarActa(); cerrarImpresora(); }
+    if (e.key === 'Escape') { cerrarModal(); cerrarActa(); cerrarImpresora(); cerrarEscaner(); }
   });
 </script>
 
